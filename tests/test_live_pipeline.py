@@ -1,11 +1,11 @@
 """LIVE end-to-end tests: real models, real Google Fact Check, real web search.
 
-Skipped unless you ask for them - they cost API credits and take ~1-2 minutes:
+They cost API credits and take ~1-2 minutes:
 
     RUN_LIVE=1 python -m pytest -m live -v
 
-Your real knowledge base is COPIED to a temporary folder first, so nothing these
-tests save or queue ends up in your real data.
+Real knowledge base is COPIED to a temporary folder first, so nothing these
+tests save or queue ends up in real data.
 """
 import os
 import shutil

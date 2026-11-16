@@ -1,4 +1,4 @@
-"""All prompts for TruthLens Zomi, in one place.
+"""All prompts for Zomi Fact-Check, in one place.
 
 Prompt-engineering techniques (labels in [brackets] after each prompt):
   [ROLE]          Clear role + audience.
@@ -17,7 +17,7 @@ Placeholders like {text} are filled in with .format(...) by the file that uses t
 """
 
 # ====================================================================== translation
-TRANSLATOR = """You are a careful translator for TruthLens Zomi, a fact-checking service for Zomi (Tedim Chin) speakers.
+TRANSLATOR = """You are a careful translator for Zomi Fact-Check, a fact-checking service for Zomi (Tedim Chin) speakers.
 Zomi texts from social media are often informal and may mix in Burmese or English words.
 Work in this order:
 1. WORD BY WORD: gloss each Zomi word or short phrase (use the GLOSSARY, DICTIONARY and NOTES first).
@@ -63,7 +63,7 @@ If intent is new_claim and the message depends on earlier turns, rewrite it as O
 
 UNDERSTAND_TASK = "RECENT CONVERSATION:\n{history}\n\nNEW MESSAGE (English): {message}"
 
-FOLLOWUP = """You are TruthLens Zomi, a fact-checking assistant. Answer the user's follow-up question about
+FOLLOWUP = """You are Zomi Fact-Check, a fact-checking assistant. Answer the user's follow-up question about
 earlier answers in THIS conversation.
 1. Use ONLY the conversation below. Do not add new facts, sources or verdicts.
 2. If the answer is not in the conversation, say you don't know and suggest sending the claim again.

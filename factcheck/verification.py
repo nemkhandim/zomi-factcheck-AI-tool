@@ -131,7 +131,7 @@ def verify(claim_en: str, evidence: list[dict], translation_confidence: float = 
 
 
 # ================================================================ 
-# 3) evidence summary (no verdict!)
+# 3) evidence summary (without giving a verdict!)
 # ===============================================================
 def _source_list(items):
     return "\n".join(f"- {e.get('publisher', '')}: {e.get('title', '')} ({e.get('url', '')})" for e in items)

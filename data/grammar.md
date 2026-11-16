@@ -66,4 +66,4 @@ Common Burmese words are sometimes adopted: "ကာကွယ်ဆေး" = vacc
 ## Spelling variants
 Words are sometimes written together or apart: "thupen" = "thu pen"; "kingahlo" = "ki ngahlo"; "kisia" = "ki sia". Treat them as the same.
 Place names have several spellings: Tedim / Tiddim; Hakha / Haka; Kalay / Kale / Kalemyo / Kawlpi.
-"man" = "photo"; "man" = "true"; "man" = "finish" treat them depedning on the context
+"man" = "photo"; "man" = "true"; "man" = "finish"; "man"="arrest" treat them depedning on the context

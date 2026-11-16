@@ -9,7 +9,9 @@ what was queued. Free and fast - run after every change:
 from conftest import make_fc, online_candidate, steps
 
 
-# ================================================================ the three source levels
+# ================================================================ 
+# the three source levels
+# ===============================================================
 def test_known_claim_is_answered_from_our_fact_checks(pipeline):
     """Level 1 match -> instant answer; Google and web research are skipped."""
     pipeline.store.hits = [(make_fc(), 0.97)]                 # near-exact match
@@ -54,7 +56,9 @@ def test_strong_evidence_gives_ai_verdict_and_is_saved(pipeline):
     assert not s.get("queue_id")
 
 
-# ================================================================ safety: no verdict without evidence
+# ================================================================ 
+# safety: no verdict without evidence
+# ===============================================================
 def test_weak_evidence_goes_to_reviewers_without_a_verdict(pipeline):
     pipeline.gate = "weak"
     s = pipeline.run("PDF Zoland ten ZRA te Saizang khua gei ah ...")
@@ -83,7 +87,9 @@ def test_example_data_never_becomes_a_match(pipeline):
     assert not (s.get("matched") or {}).get("example")
 
 
-# ================================================================ error handling
+# ================================================================ 
+# error handling
+# ===============================================================
 def test_translation_failure_is_degraded_and_queued(pipeline):
     """Translation is CRITICAL: if it fails, no automatic verdict is possible."""
     pipeline.translate_error = RuntimeError("model returned garbage")

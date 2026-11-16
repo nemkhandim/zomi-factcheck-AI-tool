@@ -2,7 +2,7 @@
 
 **An AI fact-checking chatbot for Zomi (Tedim Chin) speakers.**
 
-People in Zomi communities receive news, rumours and health advice through Facebook, Messenger and Viber, usually in Zomi, often with no way to check it. TruthLens Zomi lets anyone paste a message, a screenshot or a document **in Zomi, English or Burmese** and get back, in their own language:
+People in Zomi communities receive news, rumours and health advice through Facebook, Messenger and Viber, usually in Zomi, often with no way to check it. Existing fact-checking tools are hard to use for many Zomi people as they barely speak Burmese or don't know English. Zomi Fact-checking tool lets anyone paste a message, a screenshot or a document **in Zomi, English or Burmese** and get back, in their own language:
 
 - **TRUE / FALSE with sources**, when the claim can be verified from trusted sources, or
 - **"Not verified yet, please don't share it"**, when it can't. The claim then goes to a human reviewer, and the verdict comes back to the user later.

@@ -242,5 +242,5 @@ def get_store(kind: str | None = None):
     """The retriever from .env (or the one you ask for). Cached until data changes."""
     return _get_store((kind or config.RETRIEVER).lower())
 
-
-get_store.cache_clear = _get_store.cache_clear
+# clear the cache when the knowledge base changes (new fact-check added or updated)
+get_store.cache_clear = _get_store.cache_clear 

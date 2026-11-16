@@ -1,8 +1,8 @@
-"""Shared test setup for TruthLens Zomi.
+"""Shared test setup for Zomi Fact-check.
 
 `pipeline` fixture: the REAL LangGraph pipeline (graph.py) with every external service
 replaced by a controllable fake - no AI calls, no web, no API credits - and all data
-files redirected to a temporary folder (your real knowledge base and queue are never touched).
+files redirected to a temporary folder (real knowledge base and queue are never touched).
 
 Run:  python -m pytest                    (fast tests only)
       RUN_LIVE=1 python -m pytest -m live (real APIs - costs credits)
@@ -21,8 +21,9 @@ from factcheck.translate import InboundTranslation
 def pytest_configure(config):
     config.addinivalue_line("markers", "live: calls real APIs (costs credits); run with RUN_LIVE=1")
 
-
-# ---------------------------------------------------------------- helpers used by the tests
+# =====================================================
+# helpers used by the tests
+# ====================================================
 def make_fc(**changes) -> FactCheck:
     """A saved fact-check for the fake knowledge-base search."""
     fields = dict(id="TL-0001", claim_en="Drinking hot water cures covid.", verdict="FALSE",
@@ -48,7 +49,9 @@ def steps(state) -> list[str]:
     return [t["step"] for t in state.get("timings") or []]
 
 
-# ---------------------------------------------------------------- fakes
+# ===========================================================
+# fakes that replace real services in the pipeline fixture
+# ============================================================
 class FakeStore:
     """Stands in for the vector store (level 1)."""
     threshold = 0.75
@@ -102,7 +105,7 @@ class Pipeline:
                                   "reply_language": language},
                                  {"configurable": {"thread_id": thread}})
 
-    # ---- fakes
+    # fakes
     def _translate(self, text):
         if self.translate_error:
             raise self.translate_error
@@ -141,7 +144,7 @@ class Pipeline:
         return FakeRunnable(lambda messages: SimpleNamespace(content=self.followup_answer))
 
 
-# ---------------------------------------------------------------- fixtures
+# fixtures
 @pytest.fixture
 def isolated_data(tmp_path, monkeypatch):
     """Point every data file at a temporary folder."""

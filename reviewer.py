@@ -46,7 +46,7 @@ if not check_login():
 
 
 # ==============================================================
-# helpers
+# helpers to display a review item
 # ==============================================================
 def show_attachments(atts):
     imgs = [a for a in atts if a.get("kind") == "image"]
@@ -98,6 +98,7 @@ def review_item(it: dict):
         st.warning("Steps that failed:\n\n- " + "\n- ".join(d["errors"]))
     st.caption("Zomi reference (manual look-up): zomidictionary.com · tongdot.com")
 
+    # form to submit a verdict
     with st.form(f"form_{it['id']}"):
         # No default: a reviewer must choose a verdict on purpose (no accidental FALSE).
         verdict = st.selectbox("Your verdict", VERDICTS, index=None, placeholder="Choose a verdict…")

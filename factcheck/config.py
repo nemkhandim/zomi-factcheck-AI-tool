@@ -1,4 +1,4 @@
-"""Central settings for TruthLens Zomi.
+"""Central settings for Zomi Fact-check.
 
 Every other file reads settings from here, never from .env directly.
 .env holds ONLY secrets (API keys, reviewer password) and the two
@@ -14,17 +14,17 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 
 # Read .env from the project folder (works no matter where you start Python from)
-load_dotenv(ROOT / ".env")
+load_dotenv(ROOT / ".env", override=True)   
 
 # API keys and reviewer password (from .env)
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
 GOOGLE_FACTCHECK_API_KEY = os.getenv("GOOGLE_FACTCHECK_API_KEY", "")
-TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "")
+TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "") # the real‑time search engine for AI agents 
 REVIEWER_PASSWORD = os.getenv("REVIEWER_PASSWORD", "")   # empty = dashboard stays locked
 
 # Debug / test mode (from .env). In production, set both to false.
-USE_EXAMPLE_DATA = os.getenv("USE_EXAMPLE_DATA", "true").lower() == "true"   # set false for real use
-DEBUG_MODE = os.getenv("DEBUG_MODE", "true").lower() == "true"               # set false for real use
+USE_EXAMPLE_DATA = os.getenv("USE_EXAMPLE_DATA", "false").lower() == "true"   # true only for demos
+DEBUG_MODE = os.getenv("DEBUG_MODE", "false").lower() == "true"               # true only for testing
 
 # Models (all via OpenRouter, OpenAI-compatible API)
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
@@ -33,19 +33,21 @@ REPLY_MODEL       = "google/gemini-2.5-flash"    # bot reply English -> Zomi (fa
 CHAT_MODEL        = "anthropic/claude-haiku-4.5" # understand, find claim, compare, research agent, verify
 VISION_MODEL      = "openai/gpt-5-mini"          # reading photos / screenshots
 
-# "Think" before answering (only used by GPT-5 models; others ignore it).
+# How long a model may "think" before answering: "low" = faster, "medium"/"high" = more careful.
+# Only GPT-5 models use these settings - currently just VISION_MODEL (photos/screenshots).
+# Gemini (translation, replies) and Claude (chat) ignore them.
 REASONING_EFFORT = "low"
 TRANSLATION_REASONING_EFFORT = "medium"
 REPLY_REASONING_EFFORT = "low"
 LLM_TIMEOUT = 60       # seconds before a request is cancelled
 LLM_MAX_RETRIES = 3    # automatic retries on network errors / rate limits
 
-# Language data. This is the "knowledge base" for Zomi, used for translation and grammar checking.
+# Language data. This is the "knowledge base" for Zomi language, used for translation and grammar checking.
 GLOSSARY_PATH = DATA_DIR / "glossary.csv"
 DICTIONARY_PATH = DATA_DIR / "dictionary.csv"
 PAIRS_PATH = DATA_DIR / "translation_pairs.csv"
 GRAMMAR_PATH = DATA_DIR / "grammar.md"
-TRANSLATION_CACHE_PATH = DATA_DIR / "translation_cache.json"   # repeated messages skip the LLM
+TRANSLATION_CACHE_PATH = DATA_DIR / "translation_cache.json"   # repeated messages can skip the LLM for translation
 
 # Files users send are saved here (so reviewers can see them)
 UPLOADS_DIR = DATA_DIR / "uploads"
@@ -60,7 +62,7 @@ VECTORDB_DIR = ROOT / "vectordb"
 
 # Minimum similarity (0-1) to count as a possible match. Each method has its own scale.
 MATCH_THRESHOLD_NEURAL = 0.75
-MATCH_THRESHOLD_TFIDF = 0.35
+MATCH_THRESHOLD_TFIDF = 0.35 
 EXACT_MATCH_SCORE = 0.95   # same question asked before, answer instantly
 
 # Online fact-checks (Google Fact Check Tools API)
@@ -72,7 +74,7 @@ ONLINE_TIMEOUT = 10        # seconds - a slow API must not make the chat slow
 IMPORT_TOPICS = [
     "Myanmar", "Burma", "Chin State", "Myanmar military", "Tatmadaw", "Myanmar coup",
     "Myanmar election", "Min Aung Hlaing", "Aung San Suu Kyi", "Sagaing", "Rohingya",
-    "Myanmar earthquake", "COVID vaccine", "COVID cure",
+    "Myanmar earthquake", "COVID vaccine", "COVID cure", "PDF", "ZRA", "Zomi"
 ]
 IMPORT_MAX_PER_TOPIC = 50      # fact-checks to look at per topic
 IMPORT_MAX_AGE_DAYS = 0        # 0 = any age; e.g. 1825 = last 5 years only

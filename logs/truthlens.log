@@ -2777,3 +2777,326 @@ RuntimeError: model returned garbage
 2026-11-15 21:31:28,592 INFO     [truthlens.graph] TIMING enqueue            0.01 s
 2026-11-15 21:31:28,593 INFO     [truthlens.graph] TIMING remember           0.00 s
 2026-11-15 21:37:53,705 INFO     [truthlens.reviewer] Reviewer logged in
+2026-11-16 11:04:40,456 INFO     [truthlens.retrieval] Building vector store for 312 fact-checks ...
+2026-11-16 16:57:56,099 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:57:56,099 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:57:56,100 INFO     [truthlens.graph] TRANSLATION [Zomi, 100%] 'Tuisa dawn leng Covid dam ci hi' -> 'Drinking hot water cures covid.' | uncertain: -
+2026-11-16 16:57:56,100 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:57:56,100 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:57:56,100 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:57:56,101 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:57:56,101 INFO     [truthlens.graph] TIMING local_check        0.00 s
+2026-11-16 16:57:56,101 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:57:56,101 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:57:56,101 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:57:56,102 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:57:56,107 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:57:56,107 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:57:56,107 INFO     [truthlens.graph] TRANSLATION [Zomi, 100%] 'Eating garlic protects you from covid' -> 'Garlic can prevent coronavirus' | uncertain: -
+2026-11-16 16:57:56,108 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:57:56,108 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:57:56,108 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:57:56,108 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:57:56,108 INFO     [truthlens.graph] TIMING local_check        0.00 s
+2026-11-16 16:57:56,109 INFO     [truthlens.graph] TIMING online_check       0.00 s
+2026-11-16 16:57:56,109 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:57:56,109 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:57:56,110 INFO     [truthlens.retrieval] Saved OF-0001 to the knowledge base (online)
+2026-11-16 16:57:56,110 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:57:56,110 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:57:56,116 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:57:56,116 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:57:56,116 INFO     [truthlens.graph] TRANSLATION [Zomi, 100%] '49 vei na ASEAN summit ah Min Aung Hlaing kah khuan ngah lo' -> 'Min Aung Hlaing was not allowed to attend the 49th ASEAN summit.' | uncertain: -
+2026-11-16 16:57:56,116 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:57:56,116 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:57:56,117 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:57:56,117 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:57:56,117 INFO     [truthlens.graph] TIMING local_check        0.00 s
+2026-11-16 16:57:56,117 INFO     [truthlens.graph] TIMING online_check       0.00 s
+2026-11-16 16:57:56,118 INFO     [truthlens.graph] TIMING research           0.00 s
+2026-11-16 16:57:56,118 INFO     [truthlens.graph] TIMING verify             0.00 s
+2026-11-16 16:57:56,118 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:57:56,118 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:57:56,119 INFO     [truthlens.retrieval] Saved AI-0001 to the knowledge base (ai)
+2026-11-16 16:57:56,119 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:57:56,119 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:57:56,124 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:57:56,124 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:57:56,125 INFO     [truthlens.graph] TRANSLATION [Zomi, 100%] 'PDF Zoland ten ZRA te Saizang khua gei ah ...' -> 'Drinking hot water cures covid.' | uncertain: -
+2026-11-16 16:57:56,125 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:57:56,125 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:57:56,125 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:57:56,126 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:57:56,126 INFO     [truthlens.graph] TIMING local_check        0.00 s
+2026-11-16 16:57:56,126 INFO     [truthlens.graph] TIMING online_check       0.00 s
+2026-11-16 16:57:56,126 INFO     [truthlens.graph] TIMING research           0.00 s
+2026-11-16 16:57:56,126 INFO     [truthlens.graph] TIMING verify             0.00 s
+2026-11-16 16:57:56,127 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:57:56,127 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:57:56,127 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:57:56,131 INFO     [truthlens.review_queue] Queued claim #1: Drinking hot water cures covid.
+2026-11-16 16:57:56,131 INFO     [truthlens.graph] TIMING enqueue            0.00 s
+2026-11-16 16:57:56,132 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:57:56,137 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:57:56,137 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:57:56,137 INFO     [truthlens.graph] TRANSLATION [Zomi, 30%] 'some unclear Zomi text' -> 'Drinking hot water cures covid.' | uncertain: -
+2026-11-16 16:57:56,137 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:57:56,137 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:57:56,138 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:57:56,138 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:57:56,138 INFO     [truthlens.graph] TIMING local_check        0.00 s
+2026-11-16 16:57:56,138 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:57:56,139 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:57:56,139 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:57:56,140 INFO     [truthlens.review_queue] Queued claim #1: Drinking hot water cures covid.
+2026-11-16 16:57:56,140 INFO     [truthlens.graph] TIMING enqueue            0.00 s
+2026-11-16 16:57:56,140 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:57:56,146 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:57:56,146 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:57:56,146 INFO     [truthlens.graph] TRANSLATION [Zomi, 100%] 'Drinking hot salt water every hour cures a virus infection.' -> 'Drinking hot water cures covid.' | uncertain: -
+2026-11-16 16:57:56,146 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:57:56,147 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:57:56,147 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:57:56,147 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:57:56,148 INFO     [truthlens.graph] TIMING local_check        0.00 s
+2026-11-16 16:57:56,148 INFO     [truthlens.graph] TIMING online_check       0.00 s
+2026-11-16 16:57:56,148 INFO     [truthlens.graph] TIMING research           0.00 s
+2026-11-16 16:57:56,149 INFO     [truthlens.graph] TIMING verify             0.00 s
+2026-11-16 16:57:56,149 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:57:56,149 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:57:56,149 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:57:56,150 INFO     [truthlens.review_queue] Queued claim #1: Drinking hot water cures covid.
+2026-11-16 16:57:56,151 INFO     [truthlens.graph] TIMING enqueue            0.00 s
+2026-11-16 16:57:56,151 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:57:56,158 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:57:56,159 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:57:56,159 ERROR    [truthlens.graph] Step translate_in failed: RuntimeError: model returned garbage
+Traceback (most recent call last):
+  File "/Users/nemkhandim/Python_Projects/sprint_3/zomi_factcheck/factcheck/graph.py", line 147, in node
+    return fn(state)
+           ^^^^^^^^^
+  File "/Users/nemkhandim/Python_Projects/sprint_3/zomi_factcheck/factcheck/graph.py", line 207, in translate_in
+    t = translate_to_english(state["full_text"])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nemkhandim/Python_Projects/sprint_3/zomi_factcheck/tests/conftest.py", line 111, in _translate
+    raise self.translate_error
+RuntimeError: model returned garbage
+2026-11-16 16:57:56,160 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:57:56,160 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:57:56,161 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:57:56,161 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:57:56,161 INFO     [truthlens.graph] TIMING local_check        0.00 s
+2026-11-16 16:57:56,162 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:57:56,162 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:57:56,162 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:57:56,164 INFO     [truthlens.review_queue] Queued claim #1: Drinking hot water cures covid.
+2026-11-16 16:57:56,165 INFO     [truthlens.graph] TIMING enqueue            0.00 s
+2026-11-16 16:57:56,165 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:57:56,174 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:57:56,175 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:57:56,175 INFO     [truthlens.graph] TRANSLATION [Zomi, 100%] 'Tuisa dawn leng Covid dam ci hi' -> 'Drinking hot water cures covid.' | uncertain: -
+2026-11-16 16:57:56,176 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:57:56,176 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:57:56,177 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:57:56,177 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:57:56,178 WARNING  [truthlens.graph] Step local_check: ConnectionError - retrying once in 2 s
+2026-11-16 16:57:56,178 ERROR    [truthlens.graph] Step local_check failed: ConnectionError: network down
+Traceback (most recent call last):
+  File "/Users/nemkhandim/Python_Projects/sprint_3/zomi_factcheck/factcheck/graph.py", line 154, in node
+    return fn(state)
+           ^^^^^^^^^
+  File "/Users/nemkhandim/Python_Projects/sprint_3/zomi_factcheck/factcheck/graph.py", line 322, in local_check
+    for fc, score in store.search(state.get("full_text", ""), state.get("claim", ""), k=3)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nemkhandim/Python_Projects/sprint_3/zomi_factcheck/tests/conftest.py", line 65, in search
+    raise self.fail
+  File "/Users/nemkhandim/Python_Projects/sprint_3/zomi_factcheck/factcheck/graph.py", line 147, in node
+    return fn(state)
+           ^^^^^^^^^
+  File "/Users/nemkhandim/Python_Projects/sprint_3/zomi_factcheck/factcheck/graph.py", line 322, in local_check
+    for fc, score in store.search(state.get("full_text", ""), state.get("claim", ""), k=3)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nemkhandim/Python_Projects/sprint_3/zomi_factcheck/tests/conftest.py", line 65, in search
+    raise self.fail
+ConnectionError: network down
+2026-11-16 16:57:56,178 INFO     [truthlens.graph] TIMING local_check        0.00 s
+2026-11-16 16:57:56,179 INFO     [truthlens.graph] TIMING online_check       0.00 s
+2026-11-16 16:57:56,180 INFO     [truthlens.graph] TIMING research           0.00 s
+2026-11-16 16:57:56,180 INFO     [truthlens.graph] TIMING verify             0.00 s
+2026-11-16 16:57:56,180 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:57:56,181 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:57:56,181 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:57:56,183 INFO     [truthlens.review_queue] Queued claim #1: Drinking hot water cures covid.
+2026-11-16 16:57:56,183 INFO     [truthlens.graph] TIMING enqueue            0.00 s
+2026-11-16 16:57:56,183 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:57:56,194 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:57:56,194 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:57:56,194 ERROR    [truthlens.graph] Step translate_in failed: RuntimeError: model returned garbage
+Traceback (most recent call last):
+  File "/Users/nemkhandim/Python_Projects/sprint_3/zomi_factcheck/factcheck/graph.py", line 147, in node
+    return fn(state)
+           ^^^^^^^^^
+  File "/Users/nemkhandim/Python_Projects/sprint_3/zomi_factcheck/factcheck/graph.py", line 207, in translate_in
+    t = translate_to_english(state["full_text"])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nemkhandim/Python_Projects/sprint_3/zomi_factcheck/tests/conftest.py", line 111, in _translate
+    raise self.translate_error
+RuntimeError: model returned garbage
+2026-11-16 16:57:56,194 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:57:56,194 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:57:56,195 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:57:56,195 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:57:56,195 INFO     [truthlens.graph] TIMING local_check        0.00 s
+2026-11-16 16:57:56,196 INFO     [truthlens.graph] TIMING online_check       0.00 s
+2026-11-16 16:57:56,196 INFO     [truthlens.graph] TIMING research           0.00 s
+2026-11-16 16:57:56,197 INFO     [truthlens.graph] TIMING verify             0.00 s
+2026-11-16 16:57:56,197 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:57:56,197 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:57:56,197 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:57:56,198 INFO     [truthlens.review_queue] Queued claim #1: Drinking hot water cures covid.
+2026-11-16 16:57:56,199 INFO     [truthlens.graph] TIMING enqueue            0.00 s
+2026-11-16 16:57:56,199 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:57:56,210 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:57:56,210 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:57:56,210 INFO     [truthlens.graph] TRANSLATION [Zomi, 100%] 'Hello, how are you?' -> 'Hello, how are you?' | uncertain: -
+2026-11-16 16:57:56,210 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:57:56,211 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:57:56,211 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:57:56,211 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:57:56,211 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:57:56,212 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:57:56,212 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:57:56,224 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:57:56,225 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:57:56,225 INFO     [truthlens.graph] TRANSLATION [Zomi, 100%] 'Tuisa dawn leng Covid dam ci hi' -> 'Drinking hot water cures covid.' | uncertain: -
+2026-11-16 16:57:56,225 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:57:56,226 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:57:56,226 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:57:56,227 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:57:56,227 INFO     [truthlens.graph] TIMING local_check        0.00 s
+2026-11-16 16:57:56,227 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:57:56,227 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:57:56,228 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:57:56,228 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:57:56,230 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:57:56,230 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:57:56,231 INFO     [truthlens.graph] TRANSLATION [Zomi, 100%] 'What is the source?' -> 'What is the source?' | uncertain: -
+2026-11-16 16:57:56,231 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:57:56,231 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:57:56,231 INFO     [truthlens.graph] TIMING answer_followup    0.00 s
+2026-11-16 16:57:56,231 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:57:56,232 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:57:56,232 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:57:56,237 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:57:56,237 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:57:56,238 INFO     [truthlens.graph] TRANSLATION [Zomi, 100%] 'Tuisa dawn leng Covid dam ci hi' -> 'Drinking hot water cures covid.' | uncertain: -
+2026-11-16 16:57:56,238 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:57:56,238 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:57:56,238 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:57:56,239 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:57:56,239 INFO     [truthlens.graph] TIMING local_check        0.00 s
+2026-11-16 16:57:56,239 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:57:56,239 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:57:56,239 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:57:56,240 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:57:56,240 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:57:56,240 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:57:56,241 INFO     [truthlens.graph] TRANSLATION [Zomi, 100%] 'Tuisa dawn leng Covid dam ci hi' -> 'Drinking hot water cures covid.' | uncertain: -
+2026-11-16 16:57:56,241 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:57:56,241 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:57:56,241 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:57:56,241 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:57:56,242 INFO     [truthlens.graph] TIMING local_check        0.00 s
+2026-11-16 16:57:56,242 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:57:56,242 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:57:56,242 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:57:56,242 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:57:56,251 INFO     [truthlens.retrieval] Saved AI-0004 to the knowledge base (ai)
+2026-11-16 16:58:49,316 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:58:49,316 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:58:49,317 INFO     [truthlens.factcheck.translate] Translation cache hit (incoming)
+2026-11-16 16:58:49,317 INFO     [truthlens.graph] TRANSLATION [English, 100%] 'Drinking hot water cures COVID.' -> 'Drinking hot water cures COVID.' | uncertain: -
+2026-11-16 16:58:49,317 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:58:49,318 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:58:49,318 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:58:49,318 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:59:01,049 INFO     [truthlens.retrieval] Building vector store for 312 fact-checks ...
+2026-11-16 16:59:04,866 INFO     [truthlens.graph] TIMING local_check       15.55 s
+2026-11-16 16:59:04,870 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:59:04,872 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:59:04,872 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:59:04,873 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:59:04,880 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:59:04,880 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:59:04,881 INFO     [truthlens.factcheck.translate] Translation cache hit (incoming)
+2026-11-16 16:59:04,881 INFO     [truthlens.graph] TRANSLATION [mixed, 100%] '49 vei na ASEAN summit ah Min Aung Hlaing kah khuan ngah lo' -> 'Min Aung Hlaing was not given permission to attend the 49th ASEAN summit.' | uncertain: -
+2026-11-16 16:59:04,881 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:59:04,881 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:59:04,882 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:59:04,883 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:59:06,480 INFO     [truthlens.graph] TIMING local_check        1.60 s
+2026-11-16 16:59:06,482 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:59:06,483 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:59:06,483 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:59:06,484 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:59:06,490 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:59:06,491 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:59:06,491 INFO     [truthlens.factcheck.translate] English message - translation skipped
+2026-11-16 16:59:06,491 INFO     [truthlens.graph] TRANSLATION [English, 100%] 'Eating garlic protects you from covid' -> 'Eating garlic protects you from covid' | uncertain: -
+2026-11-16 16:59:06,491 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:59:06,492 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:59:07,970 INFO     [truthlens.graph] TIMING extract_claim      1.48 s
+2026-11-16 16:59:07,972 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:59:12,284 INFO     [truthlens.graph] TIMING local_check        4.31 s
+2026-11-16 16:59:12,286 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:59:12,287 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:59:12,287 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:59:12,288 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:59:12,294 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:59:12,294 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:59:12,295 INFO     [truthlens.factcheck.translate] English message - translation skipped
+2026-11-16 16:59:12,295 INFO     [truthlens.graph] TRANSLATION [English, 100%] 'Hello, how are you?' -> 'Hello, how are you?' | uncertain: -
+2026-11-16 16:59:12,295 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:59:12,296 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:59:13,451 INFO     [truthlens.graph] TIMING extract_claim      1.15 s
+2026-11-16 16:59:13,453 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:59:13,454 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:59:13,454 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:59:13,455 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 16:59:13,461 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 16:59:13,461 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 16:59:13,462 INFO     [truthlens.factcheck.translate] Translation cache hit (incoming)
+2026-11-16 16:59:13,462 INFO     [truthlens.graph] TRANSLATION [Zomi, 100%] 'PDF Zoland ten ZRA te Saizang khua gei ah gate ah buluh uh a ZRA te minih si ci hi' -> 'It is claimed that PDF Zoland attacked a ZRA gate near Saizang village, and two ZRA members died.' | uncertain: -
+2026-11-16 16:59:13,462 INFO     [truthlens.graph] TIMING translate_in       0.00 s
+2026-11-16 16:59:13,463 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 16:59:13,464 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 16:59:13,464 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 16:59:14,978 INFO     [truthlens.graph] TIMING local_check        1.51 s
+2026-11-16 16:59:17,025 INFO     [truthlens.graph] TIMING online_check       2.04 s
+2026-11-16 16:59:24,297 INFO     [truthlens.graph] TIMING research           7.27 s
+2026-11-16 16:59:24,300 INFO     [truthlens.graph] TIMING verify             0.00 s
+2026-11-16 16:59:24,301 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 16:59:24,301 INFO     [truthlens.graph] TIMING write_reply        0.00 s
+2026-11-16 16:59:24,302 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 16:59:24,306 INFO     [truthlens.review_queue] Queued claim #1: PDF Zoland attacked a ZRA gate near Saizang village, and two ZRA members died.
+2026-11-16 16:59:24,306 INFO     [truthlens.graph] TIMING enqueue            0.00 s
+2026-11-16 16:59:24,307 INFO     [truthlens.graph] TIMING remember           0.00 s
+2026-11-16 20:15:21,412 INFO     [truthlens.reviewer] Reviewer logged in
+2026-11-16 20:19:12,317 INFO     [truthlens.reviewer] Reviewer logged in
+2026-11-16 20:20:33,335 INFO     [truthlens.reviewer] Reviewer logged in
+2026-11-16 20:27:11,556 INFO     [truthlens.retrieval] Building vector store for 308 fact-checks ...
+2026-11-16 20:27:49,449 INFO     [truthlens.reviewer] Reviewer logged in
+2026-11-16 20:29:26,483 INFO     [truthlens.retrieval] Saved AI-0006 to the knowledge base (ai)
+2026-11-16 20:29:26,632 INFO     [truthlens.retrieval] Building vector store for 309 fact-checks ...
+2026-11-16 20:49:59,102 INFO     [truthlens.graph] TIMING start_turn         0.00 s
+2026-11-16 20:49:59,104 INFO     [truthlens.graph] TIMING read_attachments   0.00 s
+2026-11-16 20:50:07,602 INFO     [truthlens.graph] TRANSLATION [mixed, 100%] 'Philippines a sangnaupang ten Min Aung Hlaing man ding protest bawl uh' -> 'Students in the Philippines held a protest demanding the arrest of Min Aung Hlaing.' | uncertain: -
+2026-11-16 20:50:07,602 INFO     [truthlens.graph] TIMING translate_in       8.50 s
+2026-11-16 20:50:07,604 INFO     [truthlens.graph] TIMING understand         0.00 s
+2026-11-16 20:50:07,605 INFO     [truthlens.graph] TIMING extract_claim      0.00 s
+2026-11-16 20:50:07,606 INFO     [truthlens.graph] TIMING recall_user        0.00 s
+2026-11-16 20:50:09,876 INFO     [truthlens.graph] TIMING local_check        2.27 s
+2026-11-16 20:50:09,878 INFO     [truthlens.graph] TIMING decide             0.00 s
+2026-11-16 20:50:12,758 INFO     [truthlens.graph] TIMING write_reply        2.88 s
+2026-11-16 20:50:12,760 INFO     [truthlens.graph] TIMING save_verified      0.00 s
+2026-11-16 20:50:12,761 INFO     [truthlens.graph] TIMING remember           0.00 s

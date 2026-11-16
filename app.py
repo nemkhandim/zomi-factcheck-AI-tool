@@ -1,4 +1,4 @@
-"""TruthLens Zomi - public chat (Streamlit).
+""" Zomi Fact-Check - public chat (Streamlit).
 
 Run:  streamlit run app.py
 The reviewer dashboard is a separate app: streamlit run reviewer.py --server.port 8502
@@ -17,7 +17,7 @@ from factcheck.translate import REPLY_LANGUAGES
 
 st.set_page_config(page_title="Zomi Fact-Check", page_icon="🔎", layout="wide")
 
-@st.cache_resource(show_spinner="Starting TruthLens (loading the fact-check index)…")
+@st.cache_resource(show_spinner="Starting Zomi Fact-Check (loading the fact-check index)…")
 def _warm_up():
     """Load the embedding model and vector store once, when the app starts - not on the first question."""
     from factcheck.retrieval import get_store
@@ -58,7 +58,7 @@ try:
     store = get_store()
 except Exception as e:
     log.exception("Startup failed")
-    st.error(f"TruthLens could not start: {e}")
+    st.error(f"Fact-check could not start: {e}")
     st.stop()
 
 ss = st.session_state
@@ -217,7 +217,8 @@ def chat_page():
             if m.get("attachments"):
                 show_attachments(m["attachments"])
             if m["role"] == "assistant":
-                st.caption(BADGE.get(m["outcome"], ""))
+                took = f" · ⏱ {m['total']:.1f} s" if m.get("total") else ""
+                st.caption(BADGE.get(m["outcome"], "") + took)
                 if m.get("state"):
                     show_translation(m["state"])
                     show_timing(m["state"], m.get("total"))

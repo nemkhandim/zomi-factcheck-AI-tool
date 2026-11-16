@@ -25,11 +25,11 @@ REPLY_LANGUAGES = ["Zomi", "English", "Burmese"]
 
 # Common English words that are NOT Zomi words (so Zomi text never looks English).
 _ENGLISH_WORDS = {
-    "the", "is", "are", "was", "were", "of", "to", "and", "that", "this", "it", "for", "with",
-    "have", "has", "had", "be", "been", "by", "not", "did", "does", "do", "from", "will", "they",
+    "the", "is", "are", "was", "were", "of", "and", "that", "this", "for", "with",
+    "have", "has", "had", "been", "by", "did", "does", "from", "will", "they",
     "he", "she", "we", "you", "what", "who", "when", "where", "why", "how", "true", "there",
-    "about", "said", "says", "people", "their", "his", "her", "its", "an", "or", "but", "if",
-    "can", "could", "would", "should", "than", "then", "into", "after", "before", "because",
+    "about", "said", "says", "people", "their", "his", "her", "its", "or", "if",
+    "can", "could", "would", "should", "then", "into", "after", "before", "because",
 }
 
 # detect if the input language is English so that we can skip translation and just check the claim
