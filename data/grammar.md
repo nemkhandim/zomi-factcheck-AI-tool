@@ -13,11 +13,12 @@ Time and place phrases usually come BEFORE the verb: "Tuzan sung kitelpi result 
 "lo" after the verb means NOT: "ki ngahlo" = cannot be received / cut off; "manlo" = not true.
 "nai lo" means NOT YET: "Hih thupen ki sittel nai lo hi" = "This is not verified yet."
 "nawn lo" means NO LONGER "Mai kha sung pan antang kizuak nawn lo ding hi" = Shops will no longer sell rice from next month.
-Other ways to say "not", "never".
+Other ways to say "not", "ngeilo" = never, "ngah ngeilo ding" = will never have it.
 
 ## Past / future
 "ding" after the verb marks FUTURE or intention: "ki khak ding hi" = "will be closed"; "khang ding hi" = "will increase"; "kul ding hi" = "will need / must".
-How past is shown (or whether past is usually shown only by time words like "zani" = yesterday).
+past is usually shown only by time words like "zani" = yesterday.
+"ngei" to say something that happened before. "Covid natna nei ngei" = used to have Covid disease.
 
 ## Passive / things that happen to something
 "ki" before a verb often means something is DONE TO the subject (passive) or happens by itself:

@@ -5,7 +5,7 @@
 
 Files checked (in data/):
     glossary.csv           zomi,english,note
-    dictionary.csv         zomi,english,part_of_speech,category,example
+    dictionary.csv         zomi,english,part_of_speech,category
     translation_pairs.csv  zomi,english
 """
 import argparse
@@ -17,7 +17,7 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 
 FILES = {
     "glossary.csv": ["zomi", "english", "note"],
-    "dictionary.csv": ["zomi", "english", "part_of_speech", "category", "example"],
+    "dictionary.csv": ["zomi", "english", "part_of_speech", "category"],
     "translation_pairs.csv": ["zomi", "english"],
 }
 REQUIRED = ["zomi", "english"]          # must never be empty

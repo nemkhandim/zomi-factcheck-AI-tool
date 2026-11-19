@@ -21,6 +21,17 @@ from functools import lru_cache
 
 from . import config
 
+from .logs import get_logger
+
+log = get_logger("language")
+
+# The columns each file must have (same as tools/check_language_data.py).
+COLUMNS = {
+    "glossary": ["zomi", "english", "note"],
+    "dictionary": ["zomi", "english", "part_of_speech", "category"],
+    "pairs": ["zomi", "english"],
+}
+
 MAX_ENTRIES = 60               # dictionary entries per prompt
 MAX_PAIRS = 8                  # example sentences per prompt
 ALWAYS_INCLUDE_GLOSSARY = 80   # a small glossary is simply included in full
@@ -29,17 +40,35 @@ ALWAYS_INCLUDE_GLOSSARY = 80   # a small glossary is simply included in full
 # ==============================================================
 # load the data files (grammar, glossary, dictionary, example sentences)
 # ==============================================================
-def _read(path):
+def _read(path, columns):
     if not path.exists():
         return []
     with open(path, encoding="utf-8-sig", newline="") as f:
-        rows = list(csv.DictReader(f))
+        reader = csv.DictReader(f)
+        header = [h.strip() for h in (reader.fieldnames or [])]
+        rows = list(reader)
+    if header != columns:   # wrong header = every row shifted; warn loudly instead of failing silently
+        log.warning("%s: header is %s but should be %s - columns may be shifted. "
+                    "Fix the header, then run: python tools/check_language_data.py", path.name, header, columns)
     return [r for r in rows
             if (r.get("zomi") or "").strip() and (r.get("english") or "").strip()
             and "TODO" not in r["zomi"] and "TODO" not in r["english"]]
 
-# cache the results so we don't read the files every time 
-# (they are only reloaded when the app calls reload())
+
+@lru_cache(maxsize=1)
+def glossary():
+    return _read(config.GLOSSARY_PATH, COLUMNS["glossary"])
+
+
+@lru_cache(maxsize=1)
+def dictionary():
+    return _read(config.DICTIONARY_PATH, COLUMNS["dictionary"])
+
+
+@lru_cache(maxsize=1)
+def pairs():
+    return _read(config.PAIRS_PATH, COLUMNS["pairs"])
+
 @lru_cache(maxsize=1)
 def grammar() -> str:
     """Zomi grammar notes written by a native speaker (lines containing TODO are skipped)."""
@@ -48,21 +77,6 @@ def grammar() -> str:
         return ""
     lines = [l for l in path.read_text(encoding="utf-8").splitlines() if "TODO" not in l]
     return "\n".join(lines).strip()
-
-
-@lru_cache(maxsize=1)
-def glossary():
-    return _read(config.GLOSSARY_PATH)
-
-
-@lru_cache(maxsize=1)
-def dictionary():
-    return _read(config.DICTIONARY_PATH)
-
-
-@lru_cache(maxsize=1)
-def pairs():
-    return _read(config.PAIRS_PATH)
 
 
 def reload():
@@ -173,7 +187,6 @@ def context_block(text: str, direction: str = "zomi->english") -> str:
         parts.append("DICTIONARY ENTRIES for words in this text:\n" + "\n".join(
             f"- {e['zomi']} = {e['english']}"
             + (f" [{e['part_of_speech']}]" if e.get("part_of_speech") else "")
-            + (f"  e.g. {e['example']}" if e.get("example") else "")
             for e in d_entries))
     examples = similar_pairs(text, side)
     if examples:
