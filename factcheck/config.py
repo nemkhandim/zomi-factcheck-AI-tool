@@ -109,11 +109,12 @@ RESEARCH_MAX_ROUNDS = 1    # search rounds (1 = plan 3 searches, run them togeth
 WEB_MAX_RESULTS = 3        # results per web search
 TAVILY_URL = "https://api.tavily.com/search"
 
-# Verification / quality gate 
-MIN_TRANSLATION_CONFIDENCE = 0.5   # below this, send to human review
-MIN_INDEPENDENT_SOURCES = 1        # trusted publishers needed to answer TRUE/FALSE
-RECENT_DAYS = 60                   # for "today / this week" claims
-AUDIT_AI_VERDICTS = False          # True = also queue AI-verified answers for a reviewer to double-check
+# Verification / quality gate
+MIN_TRANSLATION_CONFIDENCE = 0.5        # matching a SAVED fact-check: below this, send to human review
+MIN_CONFIDENCE_FOR_AUTO_VERDICT = 0.8   # NEW verdict from web evidence needs a more certain translation
+MIN_INDEPENDENT_SOURCES = 2             # different trusted publishers needed for an automatic TRUE/FALSE
+RECENT_DAYS = 60                        # for "today / this week" claims
+AUDIT_AI_VERDICTS = False               # True = also queue AI-verified answers for a reviewer to double-check
 
 # Human review queue + long-term memory (SQLite files) 
 REVIEW_DB_PATH = DATA_DIR / "review_queue.db"

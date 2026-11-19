@@ -25,6 +25,10 @@ PROFESSIONAL = {"online_factcheck", "local_factcheck"}     # verdicts written by
 VERDICT_WORDS = re.compile(r"\b(true|false|fake|hoax|correct|incorrect|misleading|debunked|"
                            r"accurate|inaccurate|real|genuine|myth)\b", re.I)
 
+# Phrases showing the summary itself says the sources do NOT really back the claim (see AI-0005).
+HEDGES = re.compile(r"\b(?:do(?:es)?\s+not|did\s+not|don't|doesn't|no\s+source|none\s+of)\b[^.]{0,60}?"
+                    r"\b(?:directly|explicitly|specify|confirm|support|mention|address|state|say)", re.I)
+
 # ============================================================== 
 # 1) LLM judgement per item
 # ===============================================================
@@ -80,9 +84,9 @@ def _age_days(d: str):
 def verify(claim_en: str, evidence: list[dict], translation_confidence: float = 1.0) -> Verification:
     usable = [e for e in evidence if not e.get("example")]        # example data never counts
     checks = []
-    checks.append(("Translation confident enough",
-                   translation_confidence >= config.MIN_TRANSLATION_CONFIDENCE,
-                   f"{translation_confidence:.0%} (needs {config.MIN_TRANSLATION_CONFIDENCE:.0%})"))
+    checks.append(("Translation confident enough for an automatic verdict",
+            translation_confidence >= config.MIN_CONFIDENCE_FOR_AUTO_VERDICT,
+            f"{translation_confidence:.0%} (needs {config.MIN_CONFIDENCE_FOR_AUTO_VERDICT:.0%})"))
 
     if len(usable) < len(evidence):
         checks.append(("Example data ignored", True, f"{len(evidence) - len(usable)} example item(s) skipped"))
@@ -125,8 +129,15 @@ def verify(claim_en: str, evidence: list[dict], translation_confidence: float = 
     decision = "strong" if all(passed for _, passed, _ in checks) else "weak"
     v = Verification(decision, checks, relevant, by_id)
     if decision == "strong":
+        summary = summarize(claim_en, relevant)
+        hedged = bool(HEDGES.search(summary))          # e.g. "the sources do not directly support ..."
+        checks.append(("Summary confirms the sources address the claim", not hedged,
+                       "summary says the sources do not directly support it" if hedged else "consistent"))
+        if hedged:                                     # AI labels and AI summary disagree -> a human decides
+            v.decision = "weak"
+            return v
         v.verdict = "TRUE" if supports else "FALSE"
-        v.summary = summarize(claim_en, relevant)
+        v.summary = summary
     return v
 
 

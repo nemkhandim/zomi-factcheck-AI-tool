@@ -177,3 +177,42 @@ def test_new_ids_are_unique_and_lines_never_glue(isolated_data):
     assert new_id == "AI-0004"
     lines = path.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 3 and all(json.loads(l)["id"] for l in lines)
+
+    # ================================================================ evidence bar for automatic verdicts
+def _support(ids):
+    """A fake AI judgement: every listed evidence item SUPPORTS the claim and is about the same event."""
+    from factcheck.verification import ItemJudgement, Judgement
+    return Judgement(items=[ItemJudgement(id=i, stance="SUPPORT", same_event=True, reason="test") for i in ids],
+                     time_sensitive=False, sources_disagree=False)
+
+
+def _evidence(*publishers):
+    return [{"id": f"E{n}", "type": "web", "publisher": p, "title": "t", "snippet": "s", "url": f"https://{p}/{n}"}
+            for n, p in enumerate(publishers, 1)]
+
+
+def test_one_source_is_not_enough_for_an_automatic_verdict(monkeypatch):
+    from factcheck import verification
+    ev = _evidence("apnews.com")
+    monkeypatch.setattr(verification, "_judge", lambda c, e: _support([x["id"] for x in e]))
+    monkeypatch.setattr(verification, "summarize", lambda c, r: "summary")
+    v = verification.verify("claim", ev, 1.0)
+    assert v.decision == "weak" and not v.verdict
+
+
+def test_two_independent_sources_give_an_automatic_verdict(monkeypatch):
+    from factcheck import verification
+    ev = _evidence("apnews.com", "irrawaddy.com")
+    monkeypatch.setattr(verification, "_judge", lambda c, e: _support([x["id"] for x in e]))
+    monkeypatch.setattr(verification, "summarize", lambda c, r: "summary")
+    v = verification.verify("claim", ev, 1.0)
+    assert v.decision == "strong" and v.verdict == "TRUE"
+
+
+def test_uncertain_translation_blocks_an_automatic_verdict(monkeypatch):
+    from factcheck import verification
+    ev = _evidence("apnews.com", "irrawaddy.com")
+    monkeypatch.setattr(verification, "_judge", lambda c, e: _support([x["id"] for x in e]))
+    monkeypatch.setattr(verification, "summarize", lambda c, r: "summary")
+    v = verification.verify("claim", ev, 0.7)          # below 80%
+    assert v.decision == "weak" and not v.verdict

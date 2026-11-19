@@ -352,9 +352,16 @@ Each level only runs if the previous one found nothing. A claim that's already k
   - the sources don't contradict each other
   - the sources point to one answer
   - the evidence is recent enough, for time-sensitive claims
+  - the translation confidence is at least **80%** (an uncertain translation could mean checking the wrong claim)
+  - at least **2 independent trusted publishers** report on *this* claim (or 1 professional fact-check)
 - **Replies are templates** filled with stored data. The AI only translates them.
 - A **verdict-word filter** removes words like "true" or "false" from AI-written summaries, so a summary can't contradict the official verdict.
 - **Matching a saved fact-check** uses embeddings to find candidates, then the AI confirms it is the **same claim** (not just a similar topic). Invented IDs are ignored.
+
+> **Design decision (after review):** an automatic TRUE/FALSE from web evidence now needs **two independent
+> trusted publishers** and **≥ 80% translation confidence**. A single article - even from a reliable outlet -
+> can be misread or about a slightly different event, so those cases go to a human reviewer instead.
+> This means more claims are "not verified", which is the safer trade-off for a fact-checker.
 
 ### 7.6 Hybrid: instant answers plus human review
 
@@ -429,6 +436,9 @@ All in `factcheck/config.py`. The most useful settings:
 | `RECENT_DAYS` | `60` | "Recent" for time-sensitive claims |
 | `AUDIT_AI_VERDICTS` | `False` | `True`: also send AI-verified answers to reviewers for a second look |
 | `IMPORT_TOPICS` | Myanmar-related list | Topics for the Google Fact Check import |
+| `MIN_INDEPENDENT_SOURCES` | `2` | Different trusted publishers needed for an automatic TRUE/FALSE |
+| `MIN_CONFIDENCE_FOR_AUTO_VERDICT` | `0.8` | Translation confidence needed for a new verdict from web evidence |
+| `MIN_TRANSLATION_CONFIDENCE` | `0.5` | Translation confidence needed to reuse a saved fact-check |
 
 `python -m factcheck.config` prints the current settings.
 
