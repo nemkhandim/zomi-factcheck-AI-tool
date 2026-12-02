@@ -7,12 +7,18 @@ OpenRouter speaks the same API as OpenAI, so only the base_url and key differ.
     get_llm("vision")                          -> model that can read images
     get_llm("translate")                       -> translation model (more careful)
     get_structured_llm(MySchema, task=...)     -> answers as a Pydantic object, via function calling
+    check_models()                             -> NEW: are all models in config.py still offered?
+
+Check the models any time (e.g. before a demo):   python -m factcheck.llm --check
 """
 from functools import lru_cache
 
 from langchain_openai import ChatOpenAI
 
 from . import config
+from .logs import get_logger
+
+log = get_logger("llm")
 
 
 def _is_reasoning_model(model: str) -> bool:
@@ -21,8 +27,8 @@ def _is_reasoning_model(model: str) -> bool:
     return name.startswith(("gpt-5", "o1", "o3", "o4"))
 
 
-@lru_cache(maxsize=8)   # one client per (model, effort) combination, created once and reused
-def _make(model: str, effort: str) -> ChatOpenAI:
+@lru_cache(maxsize=8)   # one client per (model, effort, ...) combination, created once and reused
+def _make(model: str, effort: str, limit_thinking: bool = False) -> ChatOpenAI:
     if not config.OPENROUTER_API_KEY:
         raise RuntimeError("OPENROUTER_API_KEY is missing. Add it to your .env file.")
 
@@ -32,6 +38,10 @@ def _make(model: str, effort: str) -> ChatOpenAI:
         options["extra_body"] = {"reasoning": {"effort": effort}}
     else:
         options["temperature"] = 0   # consistent answers for non-reasoning models
+        if limit_thinking:
+            # NEW (speed): newer Gemini models also "think" before answering - by default a lot.
+            # For the reply translation we ask for less thinking (OpenRouter's reasoning setting).
+            options["extra_body"] = {"reasoning": {"effort": effort}}
 
     return ChatOpenAI(
         model=model,
@@ -48,8 +58,8 @@ def get_llm(task="chat"):
     """Pick the right model for each job (all set in config.py)."""
     if task == "translate":
         return _make(config.TRANSLATION_MODEL, config.TRANSLATION_REASONING_EFFORT)
-    if task == "reply":
-        return _make(config.REPLY_MODEL, config.REPLY_REASONING_EFFORT)
+    if task == "reply":   # NEW (speed): thinking limited by REPLY_REASONING_EFFORT in config.py
+        return _make(config.REPLY_MODEL, config.REPLY_REASONING_EFFORT, config.LIMIT_REPLY_THINKING)
     if task == "vision":
         return _make(config.VISION_MODEL, config.REASONING_EFFORT)
     return _make(config.CHAT_MODEL, config.REASONING_EFFORT)
@@ -79,10 +89,51 @@ def get_structured_llm(schema, task: str = "chat"):
     return _Checked(runnable, schema.__name__)
 
 
+# ================================================
+# NEW: check that every model in config.py is still offered by OpenRouter
+# (models get retired - on 1 Dec 2026 both Gemini 2.5 models disappeared)
+# ================================================
+MODEL_SETTINGS = ("TRANSLATION_MODEL", "REPLY_MODEL", "CHAT_MODEL", "VISION_MODEL")
+
+
+def check_models() -> list[str]:
+    """Ask OpenRouter which providers serve each model in config.py.
+    Returns a list of problems in plain words ([] = all fine). Never raises."""
+    import httpx
+
+    problems = []
+    for setting in MODEL_SETTINGS:
+        model = getattr(config, setting)
+        url = f"{config.OPENROUTER_BASE_URL}/models/{model}/endpoints"
+        try:
+            r = httpx.get(url, timeout=10, headers={"Authorization": f"Bearer {config.OPENROUTER_API_KEY}"})
+            if r.status_code == 404:
+                problems.append(f"{setting} = '{model}' does not exist on OpenRouter.")
+                continue
+            r.raise_for_status()
+            data = r.json().get("data") or {}
+            if isinstance(data, dict) and "endpoints" in data and not data["endpoints"]:
+                problems.append(f"{setting} = '{model}' has no provider any more (retired).")
+        except Exception as e:                   # no internet etc. - say so, but don't stop the app
+            problems.append(f"Could not check {setting} = '{model}' ({type(e).__name__}).")
+    for p in problems:
+        log.error("MODEL CHECK: %s Change it in factcheck/config.py (see https://openrouter.ai/models).", p)
+    if not problems:
+        log.info("MODEL CHECK: all %d models are available.", len(MODEL_SETTINGS))
+    return problems
+
+
 # ================================================ 
 # quick test
 # ===============================================
 if __name__ == "__main__":
+    import sys
+
+    if "--check" in sys.argv:                     # NEW: python -m factcheck.llm --check
+        found = check_models()
+        print("\n".join(found) if found else "All models in config.py are available.")
+        sys.exit(1 if found else 0)
+
     from pydantic import BaseModel, Field
 
     for task in ("chat", "translate", "vision"):

@@ -30,6 +30,9 @@ Latency: every step is timed (state["timings"]; logged as TIMING lines in DEBUG_
 Streaming: stream_turn() yields progress steps and the reply token by token, for the UI.
 """
 import functools
+import threading   # NEW (speed): start Google Fact Check early, in the background
+from concurrent.futures import ThreadPoolExecutor
+import re          # NEW (Fix 4): used in write_reply() to remove "# Summary" headings
 import time
 from typing import Literal, Optional, TypedDict
 
@@ -131,6 +134,8 @@ def _friendly(e: Exception) -> str:
         return "the AI service is busy right now"
     if "Connection" in name:
         return "could not connect to the AI service (network problem)"
+    if "NotFound" in name:      # NEW: e.g. a model was retired by OpenRouter
+        return "an AI model is not available any more (the model name in config.py must be updated)"
     if any(k in name for k in ("InternalServer", "ServiceUnavailable", "APIStatus")):
         return "the AI service had a temporary problem"
     return "an unexpected problem occurred"
@@ -155,6 +160,9 @@ def safe(fallback, critical=True):
                     except Exception as second:
                         error = second
                 log.error("Step %s failed: %s: %s", fn.__name__, type(error).__name__, error, exc_info=error)
+                if "NotFound" in type(error).__name__:     # NEW: say clearly what to do
+                    log.error("MODEL NOT FOUND - check the model names in factcheck/config.py "
+                              "(run: python -m factcheck.llm --check)")
                 step = STEP_NAMES.get(fn.__name__, fn.__name__)
                 after = "Sent to reviewers." if critical else "Continued with the other steps."
                 out = fallback(state)
@@ -174,7 +182,9 @@ def _history(state, turns=config.HISTORY_TURNS) -> str:
 # helpers for Zomi text
 def _zomi_text(state) -> str:
     """The user's text if it was Zomi (saved with new knowledge so Zomi questions match directly)."""
-    return state.get("full_text", "") if (state.get("detected_language") or "").lower().startswith("zomi") else ""
+    # NEW (Bug 3): Zomi messages with some English words are detected as "mixed" - save those too
+    lang = (state.get("detected_language") or "").lower()
+    return state.get("full_text", "") if lang.startswith(("zomi", "mixed")) else ""
 
 
 # ================================================================ 
@@ -308,11 +318,48 @@ def _compare(claim: str, candidates: list[dict]):
     return next((c for c in usable if c["id"] == r.matched_id), None), r.reason   # ignore invented ids
 
 
+# ---- NEW (speed): Google Fact Check runs IN THE BACKGROUND while we check our own fact-checks ----
+# Before: our check, THEN Google. Now both at the same time; online_check() just picks up the result.
+# Same search, same results - only earlier. (If our own check finds a match, the result is simply unused.)
+_GOOGLE_POOL = ThreadPoolExecutor(max_workers=4)
+_GOOGLE_EARLY: dict = {}            # search text -> running background search
+_GOOGLE_LOCK = threading.Lock()
+
+
+def _google_query(state) -> str:
+    return state.get("search_query") or state.get("claim", "")
+
+
+def _start_google_early(state):
+    q = _google_query(state)
+    if not q:
+        return
+    with _GOOGLE_LOCK:
+        for old in [k for k, f in _GOOGLE_EARLY.items() if f.done()]:   # forget finished, unused ones
+            _GOOGLE_EARLY.pop(old)
+        if q not in _GOOGLE_EARLY:
+            _GOOGLE_EARLY[q] = _GOOGLE_POOL.submit(search_online, q)
+
+
+def _google_results(state):
+    q = _google_query(state)
+    with _GOOGLE_LOCK:
+        early = _GOOGLE_EARLY.pop(q, None)
+    if early is not None:
+        try:
+            return early.result(timeout=config.ONLINE_TIMEOUT + 5)
+        except Exception:
+            log.warning("Early Google search failed - searching again")
+    return search_online(q)
+# ---- end of NEW ----
+
+
 @safe(lambda s: {"candidates": [], "matched": None,
                  "match_reason": "Local check failed - continued with Google Fact Check and web research."},
       critical=False)
 def local_check(state: State) -> State:
     """Level 1: our own knowledge base (checked_facts.jsonl). Free and instant."""
+    _start_google_early(state)      # NEW (speed): Google starts now, in the background
     progress("Checking local fact-checks database")
     store = get_store()
     local = [{"id": fc.id, "origin": "local", "verified_by": fc.verified_by, "claim_en": fc.claim_en,
@@ -338,7 +385,7 @@ def route_local(state) -> str:
 def online_check(state: State) -> State:
     """Level 2: professional fact-checkers worldwide (Google Fact Check)."""
     progress("Checking Google Fact Check")
-    online = as_candidates(search_online(state.get("search_query") or state.get("claim", "")))
+    online = as_candidates(_google_results(state))   # NEW (speed): usually already finished
     matched, reason = _compare(state["claim"], online)
     return {"candidates": (state.get("candidates") or []) + online, "matched": matched, "match_reason": reason}
 
@@ -395,7 +442,34 @@ def decide(state: State) -> State:
     return {"outcome": "not_verified", "reason": "Not enough reliable evidence."}
 
 
-@safe(lambda s: {"reply": s.get("reply_en") or prompts.REPLY["degraded"]}, critical=False)
+# NEW (verdict line for professional fact-checkers): their ratings are their own words.
+# Only CLEAR ratings get our ✅/❌ line; unclear ones ("Misleading", "Partly false") keep their own word only.
+_CLEARLY_FALSE = {"false", "fake", "incorrect", "wrong", "hoax", "fabricated", "baseless", "not true",
+                  "pants on fire", "fake news", "false claim", "totally false", "completely false"}
+_CLEARLY_TRUE = {"true", "correct", "accurate"}
+
+
+def _rating_key(rating: str) -> str:
+    """'False' -> 'FALSE', 'Correct' -> 'TRUE', 'Misleading' -> '' (no line)."""
+    r = " ".join((rating or "").lower().strip(" .!\"'").split())
+    return "FALSE" if r in _CLEARLY_FALSE else "TRUE" if r in _CLEARLY_TRUE else ""
+
+
+def _translate_with_retry(text: str, language: str, reviewed_zomi: str) -> str:
+    """NEW (Bug 5): translate the reply; after a short network problem, wait 2 s and try once more."""
+    try:
+        return translate_reply(text, language, reviewed_zomi)
+    except Exception as e:
+        if not _is_transient(e):
+            raise
+        log.warning("Reply translation: %s - retrying once in 2 s", type(e).__name__)
+        time.sleep(2)
+        return translate_reply(text, language, reviewed_zomi)
+
+
+# NEW (Bug 5, part B): if building the answer fails for any OTHER reason, say so everywhere:
+# outcome "degraded" makes the badge match the text, and route_reply() sends the claim to reviewers.
+@safe(lambda s: {"reply": prompts.REPLY["degraded"], "outcome": "degraded"}, critical=False)
 def write_reply(state: State) -> State:
     """Fixed templates (verdicts only from stored data or the rule-based gate), then translation (streamed)."""
     o, R = state["outcome"], prompts.REPLY
@@ -417,7 +491,10 @@ def write_reply(state: State) -> State:
     elif o == "ai_verified":
         verdict = state.get("ai_verdict") or m.get("verdict")          # fresh, or saved earlier
         summary = state.get("summary") or m.get("explanation", "")
-        text = ("TRUE - trusted sources confirm it" if verdict == "TRUE"
+        # NEW (Fix 4): remove Markdown headings like "# Summary" (they became the big "Tomkim" title).
+        # Also cleans explanations that were saved before this fix.
+        summary = re.sub(r"^\s*#+.*$", "", summary, flags=re.M).strip()
+        text =("TRUE - trusted sources confirm it" if verdict == "TRUE"
                 else "FALSE - trusted sources say it is not correct")
         reply = R["ai_verified"].format(verdict_text=text, summary=summary)
         if m.get("date_checked"):
@@ -430,8 +507,42 @@ def write_reply(state: State) -> State:
         reply = R["asked_before"].format(date=before["created_at"][:10]) + " " + reply
 
     progress("Writing the answer")
-    return {"reply_en": reply,
-            "reply": translate_reply(reply, state.get("reply_language") or "Zomi", reviewed_zomi)}
+    language = state.get("reply_language") or "Zomi"
+    errors = list(state.get("errors") or [])
+
+    # ---- NEW (Bug 5, part A): if only the TRANSLATION fails, show the English answer ----
+    # (before: the user saw "could not check" while the badge said Verified)
+    try:
+        translated = _translate_with_retry(reply, language, reviewed_zomi)
+    except Exception as e:
+        log.error("Reply translation failed: %s: %s", type(e).__name__, e, exc_info=e)
+        if "NotFound" in type(e).__name__:          # NEW: e.g. REPLY_MODEL was retired
+            log.error("MODEL NOT FOUND - check REPLY_MODEL in factcheck/config.py "
+                      "(run: python -m factcheck.llm --check)")
+        note = config.TRANSLATION_FAILED_NOTE.get(language) or config.TRANSLATION_FAILED_NOTE["English"]
+        translated = f"{reply}\n\n_{note}_"
+        errors.append(f"Writing the answer: translation failed ({_friendly(e)}). English answer shown.")
+    # ---- end of NEW ----
+
+    # ---- NEW (Fix 3): a clear verdict line on top, added by CODE after translation ----
+    # The AI translation can drop or blur "TRUE"; this line can never be changed by the AI.
+    # The words come from VERDICT_LINE in factcheck/config.py (you write the Zomi text there).
+    key = ""
+    if o == "ai_verified":
+        key = (state.get("ai_verdict") or m.get("verdict") or "").upper()
+    elif o == "verified_local":
+        key = (m.get("verdict") or "").upper()
+    elif o == "verified_online":                       # NEW: AP, AFP, Reuters ... clear ratings only
+        key = _rating_key(m.get("verdict"))
+    elif o in ("not_verified", "evidence"):
+        key = "UNVERIFIED"
+    lines = config.VERDICT_LINE.get(language) or config.VERDICT_LINE["English"]   # e.g. Burmese not written yet
+    line = lines.get(key, "")
+    if line:
+        translated = f"**{line}**\n\n{translated}"
+    # ---- end of NEW ----
+
+    return {"reply_en": reply, "reply": translated, "errors": errors}   # NEW (Bug 5): errors added
 
 
 # ==============================================================

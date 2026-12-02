@@ -36,7 +36,9 @@ class ItemJudgement(BaseModel):
     id: str = Field(description="Evidence id, e.g. E3")
     stance: Literal["SUPPORT", "CONTRADICT", "RELATED"] = Field(
         description="SUPPORT/CONTRADICT only if the item is clearly about this claim; otherwise RELATED")
-    same_event: bool = Field(description="True if it is about the same event, place and time period as the claim")
+    # NEW: general facts (population, geography...) are not "events" - the same fact counts as the same event
+    same_event: bool = Field(description="True if it is about the same event, place and time period as the claim. "
+                                         "For general facts (population, geography, science), True if it is about the same fact")
     reason: str = Field(description="One short sentence")
 
 
@@ -81,6 +83,12 @@ def _age_days(d: str):
         return None
 
 
+def _owner(site: str) -> str:
+    """NEW: 'population.un.org' -> 'un.org': the trusted site it belongs to, so one organisation counts once."""
+    site = (site or "").lower()
+    return next((s for s in config.TRUSTED_SITES if site == s or site.endswith("." + s)), site)
+
+
 def verify(claim_en: str, evidence: list[dict], translation_confidence: float = 1.0) -> Verification:
     usable = [e for e in evidence if not e.get("example")]        # example data never counts
     checks = []
@@ -105,7 +113,7 @@ def verify(claim_en: str, evidence: list[dict], translation_confidence: float = 
     by_id = {x.id: x for x in j.items}
     relevant = [e for e in usable
                 if e["id"] in by_id and by_id[e["id"]].same_event and by_id[e["id"]].stance != "RELATED"]
-    publishers = {e.get("publisher", "").lower() for e in relevant}
+    publishers = {_owner(e.get("publisher", "")) for e in relevant}   # NEW: one organisation = one publisher
     professional = [e for e in relevant if e["type"] in PROFESSIONAL]
 
     enough = len(publishers) >= config.MIN_INDEPENDENT_SOURCES or bool(professional)
@@ -130,10 +138,12 @@ def verify(claim_en: str, evidence: list[dict], translation_confidence: float = 
     v = Verification(decision, checks, relevant, by_id)
     if decision == "strong":
         summary = summarize(claim_en, relevant)
-        hedged = bool(HEDGES.search(summary))          # e.g. "the sources do not directly support ..."
+        # NEW (Bug 2): only a TRUE answer can be "hedged". For a FALSE answer, "the sources do not
+        # support the claim" is exactly what a correct summary says - it must not block the verdict.
+        hedged = bool(supports and HEDGES.search(summary))
         checks.append(("Summary confirms the sources address the claim", not hedged,
                        "summary says the sources do not directly support it" if hedged else "consistent"))
-        if hedged:                                     # AI labels and AI summary disagree -> a human decides
+        if hedged:
             v.decision = "weak"
             return v
         v.verdict = "TRUE" if supports else "FALSE"
@@ -156,6 +166,7 @@ def summarize(claim_en: str, relevant: list[dict]) -> str:
         reply = get_llm().invoke([("system", prompts.EVIDENCE_SUMMARY),
                                   ("human", prompts.EVIDENCE_SUMMARY_TASK.format(claim=claim_en, evidence=text))])
         summary = reply.content if isinstance(reply.content, str) else str(reply.content)
+        summary = re.sub(r"^\s*#+.*$", "", summary, flags=re.M).strip()
     except Exception:
         log.exception("Summary failed")
         summary = ""

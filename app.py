@@ -7,6 +7,7 @@ import time
 import uuid
 
 import streamlit as st
+import threading
 
 from factcheck import config, memory, review_queue
 from factcheck.attachments import ALLOWED_TYPES, save_upload, validate
@@ -22,6 +23,8 @@ def _warm_up():
     """Load the embedding model and vector store once, when the app starts - not on the first question."""
     from factcheck.retrieval import get_store
     get_store().search("warm up", k=1)
+    from factcheck.llm import check_models
+    threading.Thread(target=check_models, daemon=True).start()   # NEW: warns in Terminal if a model was retired
     return True
 
 _warm_up()

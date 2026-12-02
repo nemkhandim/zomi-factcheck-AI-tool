@@ -1,7 +1,7 @@
 """Local knowledge base of verified fact-checks (RAG).
 
-Knowledge base : data/factchecks.jsonl  (one fact-check per line)
-Retrievers     : choose with RETRIEVER in .env
+Knowledge base : data/checked_facts.jsonl  (one fact-check per line)
+Retrievers     : choose with RETRIEVER in factcheck/config.py
     "neural"  multilingual embedding model + Chroma vector store (saved in vectordb/)
     "tfidf"   character n-gram TF-IDF, in memory (baseline for comparison / fallback)
 
@@ -9,9 +9,14 @@ Both index the English AND the Zomi text of every claim, so a new claim can matc
 either language. Both offer the same method:
     store.search(*queries, k=3) -> [(FactCheck, score 0..1), ...]
     store.threshold             -> minimum score to count as a possible match
+
+Speed (NEW): the search index is built ONCE. When checked_facts.jsonl changes (a new AI answer,
+a reviewer verdict - also from the reviewer app, which is another program), get_store() notices
+and updates only the changed entries (store.sync), instead of re-embedding all fact-checks.
 """
 import hashlib
 import json
+import threading
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from functools import lru_cache
@@ -90,7 +95,7 @@ def add_factcheck(claim_en: str, verdict: str, explanation: str, sources: list[s
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as f:
         f.write(("\n" if needs_newline else "") + json.dumps(record, ensure_ascii=False) + "\n")
-    get_store.cache_clear()   # the next search rebuilds the index including the new entry
+    # NEW (speed): no full rebuild here any more - get_store() sees the file changed and adds just this entry
     log.info("Saved %s to the knowledge base (%s)", new_id, verified_by)
     return new_id
 
@@ -114,7 +119,7 @@ def update_factcheck(fc_id: str, **changes) -> bool:
         lines.append(line)
     if found:
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        get_store.cache_clear()
+        # NEW (speed): no full rebuild - get_store() sees the file changed and updates just this entry
         log.info("Updated %s in the knowledge base", fc_id)
     return found
 
@@ -140,6 +145,10 @@ class TfidfStore:
         self.rows = [(fc, t) for fc in items for t in fc.texts().values()]
         self.vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True)
         self.matrix = self.vec.fit_transform([t for _, t in self.rows]) if self.rows else None
+
+    def sync(self, items):
+        """NEW: the knowledge base changed - TF-IDF is fast, so simply rebuild it in memory."""
+        self.__init__(items)
 
     def search(self, *queries, k=3):
         from sklearn.metrics.pairwise import cosine_similarity
@@ -177,6 +186,16 @@ def _embeddings(model_name):   # load the model only once per run (it is big)
     return SentenceEmbeddings(model_name)
 
 
+def _fingerprint(items) -> str:
+    """A short code that changes whenever the fact-checks or the embedding model change."""
+    data = json.dumps([asdict(fc) for fc in items], sort_keys=True) + config.EMBEDDING_MODEL
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
+def _doc_ids(fc) -> list[str]:
+    return [f"{fc.id}::{lang}" for lang in fc.texts()]
+
+
 class NeuralStore:
     name = "neural"
 
@@ -194,9 +213,8 @@ class NeuralStore:
                           collection_metadata={"hnsw:space": "cosine"})
 
         # Rebuild only when the data or the model changed (a "fingerprint" of both).
-        data = json.dumps([asdict(fc) for fc in items], sort_keys=True) + config.EMBEDDING_MODEL
-        fingerprint = hashlib.sha256(data.encode()).hexdigest()
-        fp_file = config.VECTORDB_DIR / "fingerprint.txt"
+        fingerprint = _fingerprint(items)
+        fp_file = self.fp_file = config.VECTORDB_DIR / "fingerprint.txt"
         self.db = open_db()
         if not fp_file.exists() or fp_file.read_text() != fingerprint:
             log.info("Building vector store for %d fact-checks ...", len(items))
@@ -208,6 +226,30 @@ class NeuralStore:
                 self.db.add_documents(docs, ids=[f"{d.metadata['fc_id']}::{d.metadata['lang']}" for d in docs])
             config.VECTORDB_DIR.mkdir(parents=True, exist_ok=True)
             fp_file.write_text(fingerprint)
+
+    def sync(self, items):
+        """NEW (speed): bring the index up to date by embedding ONLY new or changed claims.
+        A changed verdict or explanation needs no new embedding (only the claim texts are indexed)."""
+        new_by_id = {fc.id: fc for fc in items}
+        to_delete, to_add = [], []
+        for fc_id, old in self.by_id.items():
+            new = new_by_id.get(fc_id)
+            if new is None or new.texts() != old.texts():      # removed, or claim text changed
+                to_delete += _doc_ids(old)
+        for fc in items:
+            old = self.by_id.get(fc.id)
+            if old is None or old.texts() != fc.texts():       # new, or claim text changed
+                to_add.append(fc)
+        if to_delete:
+            self.db.delete(ids=to_delete)
+        if to_add:
+            from langchain_core.documents import Document
+            docs = [Document(page_content=t, metadata={"fc_id": fc.id, "lang": lang})
+                    for fc in to_add for lang, t in fc.texts().items()]
+            self.db.add_documents(docs, ids=[f"{d.metadata['fc_id']}::{d.metadata['lang']}" for d in docs])
+        self.items, self.by_id = items, new_by_id
+        self.fp_file.write_text(_fingerprint(items))          # next app start: no rebuild needed
+        log.info("Search index updated: %d new/changed, %d removed", len(to_add), len(to_delete))
 
     def search(self, *queries, k=3):
         qs = [q for q in queries if q and q.strip()]
@@ -226,8 +268,7 @@ class NeuralStore:
 # ================================================================ 
 # choose a retriever
 # ================================================================
-@lru_cache(maxsize=2)
-def _get_store(kind):
+def _build_store(kind):
     items = load_factchecks()
     if kind == "neural":
         try:
@@ -238,9 +279,41 @@ def _get_store(kind):
     return TfidfStore(items)
 
 
-def get_store(kind: str | None = None):
-    """The retriever from .env (or the one you ask for). Cached until data changes."""
-    return _get_store((kind or config.RETRIEVER).lower())
+# NEW (speed): our own cache - kind -> (store, file state when last loaded)
+_STORES: dict = {}
+_STORES_LOCK = threading.Lock()
 
-# clear the cache when the knowledge base changes (new fact-check added or updated)
-get_store.cache_clear = _get_store.cache_clear 
+
+def _file_state():
+    """Changes whenever checked_facts.jsonl is written (by this app OR by the reviewer app)."""
+    try:
+        st = config.FACTCHECKS_PATH.stat()
+        return st.st_mtime_ns, st.st_size
+    except FileNotFoundError:
+        return None
+
+
+def get_store(kind: str | None = None):
+    """The retriever from config.py (or the one you ask for). Built once; if checked_facts.jsonl
+    changed since, only the changed entries are updated (NEW - was: rebuild everything)."""
+    kind = (kind or config.RETRIEVER).lower()
+    with _STORES_LOCK:                     # two chats at the same moment must not update it twice
+        state = _file_state()
+        entry = _STORES.get(kind)
+        if entry is None:
+            store = _build_store(kind)
+        elif entry[1] != state:
+            store = entry[0]
+            try:
+                store.sync(load_factchecks())
+            except Exception:              # error handling: if the quick update fails, rebuild fully
+                log.exception("Quick index update failed - rebuilding the search index")
+                store = _build_store(kind)
+        else:
+            return entry[0]
+        _STORES[kind] = (store, state)
+        return store
+
+
+# Forget the loaded stores (tests, or after changing settings). Same name as before.
+get_store.cache_clear = _STORES.clear

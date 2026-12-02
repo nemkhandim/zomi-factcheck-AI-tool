@@ -29,7 +29,7 @@ def make_fc(**changes) -> FactCheck:
     fields = dict(id="TL-0001", claim_en="Drinking hot water cures covid.", verdict="FALSE",
                   explanation="No evidence.", claim_zomi="", explanation_zomi="",
                   sources=["https://apnews.com/article/archive-fact-checking-8736262219"],
-                  date_checked="2026-11-10", verified_by="reviewer", publisher="TruthLens reviewers",
+                  date_checked="2026-11-10", verified_by="reviewer", publisher="Zomi Fact-check reviewers",
                   example=False)
     fields.update(changes)
     return FactCheck(**fields)

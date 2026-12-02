@@ -28,8 +28,8 @@ DEBUG_MODE = os.getenv("DEBUG_MODE", "false").lower() == "true"               # 
 
 # Models (all via OpenRouter, OpenAI-compatible API)
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-TRANSLATION_MODEL = "google/gemini-2.5-pro"      # incoming Zomi -> English (careful; tested best)
-REPLY_MODEL       = "google/gemini-2.5-flash"    # bot reply English -> Zomi (fast)
+TRANSLATION_MODEL = "google/gemini-4-neon"      # incoming Zomi -> English (careful)
+REPLY_MODEL       = "google/gemini-3.8-flash"   # bot reply English -> Zomi (fast)
 CHAT_MODEL        = "anthropic/claude-haiku-4.5" # understand, find claim, compare, research agent, verify
 VISION_MODEL      = "openai/gpt-5-mini"          # reading photos / screenshots
 
@@ -39,6 +39,7 @@ VISION_MODEL      = "openai/gpt-5-mini"          # reading photos / screenshots
 REASONING_EFFORT = "low"
 TRANSLATION_REASONING_EFFORT = "medium"
 REPLY_REASONING_EFFORT = "low"
+LIMIT_REPLY_THINKING = True    # NEW (speed): reply model thinks less (set False to undo)
 LLM_TIMEOUT = 60       # seconds before a request is cancelled
 LLM_MAX_RETRIES = 3    # automatic retries on network errors / rate limits
 
@@ -92,6 +93,8 @@ TRUSTED_SITES = [
     "irrawaddy.com",
     "myanmar-now.org",
     "hrw.org",
+    "un.org",           # NEW: United Nations (population, official world data)
+    "worldbank.org",    # NEW: World Bank (population, economy data)
 ]
 
 # Clean domain names for comparison (remove https://, www., etc.)
@@ -123,6 +126,27 @@ MEMORY_DB_PATH = DATA_DIR / "memory.db"
 # Conversation (short-term memory) 
 CHECKPOINT_DB_PATH = DATA_DIR / "checkpoints.db"   # saved chat threads
 HISTORY_TURNS = 6                                  # recent messages the model sees
+
+# First line of every answer. Code adds it, not the AI, so it can never be flipped.
+VERDICT_LINE = {
+    "Zomi": {
+        "TRUE": "✅ Hih thu pen man hi.",          #  Zomi words for "This is true."
+        "FALSE": "❌ Hih thu pen manlo hi.",         #  Zomi words for "This is false."
+        "UNVERIFIED": "⏳ Hih thu pen source kician te in sittelna om nailo hi.",    #  Zomi words for "Not confirmed yet. A reviewer will check it."
+    },
+    "English": {
+        "TRUE": "✅ This is true.",
+        "FALSE": "❌ This is false.",
+        "UNVERIFIED": "⏳ Not confirmed yet. A reviewer will check it.",
+    },
+}
+
+# NEW (Bug 5): shown under the answer when the AI translation failed and the English answer is shown instead.
+# Replace the Zomi text with your own Zomi words (it is English for now, so nothing looks broken).
+TRANSLATION_FAILED_NOTE = {
+    "Zomi": "Translation is not available right now, so the answer is in English.",   # <- your Zomi words
+    "English": "Translation is not available right now, so the answer is in English.",
+}
 
 # ==============================================================
 # print current settings

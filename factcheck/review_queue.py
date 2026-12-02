@@ -95,11 +95,12 @@ def resolve(item_id: int, verdict: str, explanation: str, sources: list[str],
     kb_id = None
     if add_to_knowledge_base:
         from .retrieval import add_factcheck, update_factcheck
-        zomi = item["original_text"] if (item.get("detected_language") or "").lower().startswith("zomi") else ""
+        # NEW (Bug 3): Zomi messages with some English words are detected as "mixed" - save those too
+        zomi = item["original_text"] if (item.get("detected_language") or "").lower().startswith(("zomi", "mixed")) else ""
         auto_id = (item.get("data") or {}).get("kb_id_auto")
         if auto_id and update_factcheck(auto_id, verdict=verdict, explanation=explanation,
                                         explanation_zomi=explanation_zomi, sources=sources,
-                                        verified_by="reviewer", publisher="TruthLens reviewers"):
+                                        verified_by="reviewer", publisher="Zomi Fact-check reviewers"):
             kb_id = auto_id
         else:
             kb_id = add_factcheck(claim_en=item["claim"] or item["english"], claim_zomi=zomi, verdict=verdict,

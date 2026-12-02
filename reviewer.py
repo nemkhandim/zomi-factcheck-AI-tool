@@ -1,4 +1,4 @@
-"""TruthLens Zomi - Reviewer dashboard (separate from the public chat).
+"""Zomi Fact-check - Reviewer dashboard (separate from the public chat).
 
 Run:  streamlit run reviewer.py --server.port 8502
 Protected by REVIEWER_PASSWORD in .env.
@@ -11,7 +11,7 @@ from factcheck import config, review_queue
 from factcheck.logs import get_logger
 from factcheck.retrieval import load_factchecks
 
-st.set_page_config(page_title="TruthLens Zomi · Reviewers", page_icon="🗂", layout="wide")
+st.set_page_config(page_title="Zomi Fact-check · Reviewers", page_icon="🗂", layout="wide")
 log = get_logger("reviewer")
 VERDICTS = ["FALSE", "TRUE", "MISLEADING", "MISCAPTIONED", "UNPROVEN"]
 

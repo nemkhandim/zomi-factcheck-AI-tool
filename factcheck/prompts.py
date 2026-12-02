@@ -6,7 +6,7 @@ Prompt-engineering techniques (labels in [brackets] after each prompt):
   [NEGATIVE]      Say what NOT to do (don't invent, don't soften, don't take sides).
   [GROUNDING]     "Use ONLY the evidence below" - limits hallucination.
   [DYNAMIC FEW-SHOT] Dictionary entries + example sentences are retrieved per message
-                  (language.py) and appended, so examples are always relevant.
+                  (language_helper.py) and appended, so examples are always relevant.
   [STRUCTURED]    Answers come back as Pydantic objects via function calling;
                   the field descriptions act as extra instructions.
   [CONSERVATIVE]  "When in doubt -> null / UNPROVEN / not sufficient": doubt goes to humans.
@@ -95,17 +95,20 @@ Decide if the NEW claim makes the SAME core assertion as one of the already fact
 SAME_CLAIM_TASK = "NEW CLAIM: {claim}\n\nALREADY FACT-CHECKED:\n{candidates}"
 
 # ====================================================================== research agent
-RESEARCH_AGENT = """You are a research assistant for TruthLens Zomi, a fact-checking service for Zomi speakers in Myanmar and India.
+RESEARCH_AGENT = """You are a research assistant for Zomi Fact-check, a fact-checking service for Zomi speakers in Myanmar and India.
 Our own fact-check database and Google Fact Check were ALREADY searched and had no match.
 Gather evidence from trusted websites, then stop.
-1. Use search_trusted_web with 1-3 short, different English queries. Use recent=True for recent events.
+1. Use search_trusted_web with 1-3 short, different English queries.
+   Use recent=True ONLY if the claim is about something that happened in the last few weeks
+   (it mentions today, this week, a date, or a new event). For general facts (population,
+   geography, health, science, history) ALWAYS use recent=False.
 2. Use lookup_zomi_words only if the Zomi wording is unclear.
 3. Stop as soon as you have 2-3 relevant sources, or after 3 searches with nothing useful.
 4. Never invent sources, quotes or URLs. Be neutral: report what sources say.
 When done, reply "DONE" with a one-line note.
 SPEED RULES (important):
 - In your FIRST reply, call search_trusted_web 3 times AT ONCE, each with a different query
-  (e.g. exact wording, key names + place, and a broader version). Use recent=True for recent events.
+    (e.g. exact wording, key names + place, and a broader version). Follow rule 1 for recent=True.
 - Search a second time ONLY if the first results mention the claim but are unclear.
 - If the first results show nothing about the claim, reply DONE straight away.
 """
@@ -117,18 +120,27 @@ For EACH evidence item decide: does it SUPPORT the claim, CONTRADICT it, or is i
 Then judge:
 - contradictions: do reliable sources disagree with each other?
 - whether the evidence is about the same place and time as the claim.
+  For general facts that are not a news event (population, geography, health, science, history),
+  count the evidence as the same event if it is about the same fact (e.g. world population figures).
 Use ONLY the evidence given. Do not use your own knowledge to fill gaps.
 When unsure, mark an item as RELATED, not SUPPORT or CONTRADICT."""
 # [GROUNDING] [CONSERVATIVE] [STRUCTURED] - rule checks in verification.py come AFTER this
+# NEW: the "general facts" sentence above - without it, UN population pages were thrown away as "not the same event"
 
 VERIFY_TASK = "CLAIM: {claim}\n\nEVIDENCE:\n{evidence}"
 
 # ====================================================================== evidence summary (no verdict!)
 EVIDENCE_SUMMARY = """Write a short, neutral summary of what trusted sources say about the claim, for ordinary readers.
-1. 2-4 simple sentences in English. Mention which sources say what.
-2. Do NOT give a verdict (never say true, false, fake, correct, misleading).
+1. 2-3 simple sentences in English. Mention which sources say what.
+2. Do NOT give a verdict (never say true, false, fake, correct, misleading). The app adds the verdict itself.
 3. Use ONLY the evidence given. Do not add facts.
-4. If sources disagree, say so."""
+4. If sources disagree, say so.
+5. Plain text only: no headings, no bullet points, no bold.
+6. Judge the MEANING of the claim, not its exact words. If a court ruled against a party,
+   that party lost. Do not say the sources "do not state" something when they say it in other words.
+7. Start with the main thing the sources report. Do not start with what the sources fail to say.
+8. Only write facts that help show whether the claim is right. Leave out other details
+   (vote counts, numbers, side stories) unless the claim is about them."""
 # [NEGATIVE: no verdict] [GROUNDING] - the verdict stays with humans
 
 EVIDENCE_SUMMARY_TASK = "CLAIM: {claim}\n\nEVIDENCE (only items about the same event):\n{evidence}"
@@ -143,7 +155,7 @@ REPLY = {
     "chitchat": ("Hello! Send me a claim, rumour, screenshot or photo and I will check what is known about it."),
     "not_claim": ("This message does not seem to contain a fact that can be checked. Please send a specific "
                   "claim, for example a news story, rumour or photo caption."),
-    "verified_local": "This claim has already been fact-checked by our reviewers. Verdict: {verdict}.\n{explanation}",
+    "verified_local": "This claim has already been fact-checked by our reviewers. \n{explanation}",
     "verified_online": "This claim was fact-checked by {publisher}. Their rating: \"{rating}\".",
     "evidence": ("We have not verified this claim yet. Here is what trusted sources say:\n{summary}\n"
                  "Our reviewers will check it. Please be careful before sharing it."),
@@ -152,10 +164,10 @@ REPLY = {
     "degraded": ("Sorry, we could not check this automatically right now. We have sent it to our reviewers. "
                  "Please do not share it until it is verified."),
     "asked_before": "You asked about this claim before, on {date}.",
-    "ai_verified": "Based on trusted sources, this claim is {verdict_text}.\n{summary}",
+    # NEW: the verdict line (✅/❌) is now added by code in graph.py, so the template only holds the summary.
+    # The old sentence "this claim is TRUE..." was sometimes translated the wrong way.
+    "ai_verified": "{summary}",
 }
-# [TEMPLATES] verdicts only ever come from stored human fact-checks
-
 
 # ===================================================== 
 # quick test

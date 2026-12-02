@@ -63,17 +63,27 @@ def _is_trusted(url: str) -> bool:
 # ================================================================ 
 # web search backends to call from the agent (Tavily or DuckDuckGo)
 # ===============================================================
+_HTTP = None   # NEW (speed): ONE web connection to Tavily, reused by every search
+
+
+def _http():
+    """The shared connection (created on first use). Saves the connection set-up on every search."""
+    global _HTTP
+    if _HTTP is None:
+        import httpx
+        _HTTP = httpx.Client(timeout=20)
+    return _HTTP
+
+
 def _tavily_search(query: str, recent: bool = False):
     """Tavily search API (normal httpx networking). Returns a list of results or an error string."""
-    import httpx
-
     payload = {"query": query, "include_domains": config.TRUSTED_SITES,
                "max_results": config.WEB_MAX_RESULTS, "search_depth": "basic"}
     if recent:
         payload.update({"topic": "news", "time_range": "month"})
     try:
-        r = httpx.post(config.TAVILY_URL, json=payload, timeout=20,
-                       headers={"Authorization": f"Bearer {config.TAVILY_API_KEY}"})
+        r = _http().post(config.TAVILY_URL, json=payload,      # NEW (speed): reused connection
+                         headers={"Authorization": f"Bearer {config.TAVILY_API_KEY}"})
         if r.status_code in (401, 403):
             log.error("Tavily: key rejected (%s). Check TAVILY_API_KEY.", r.status_code)
             return "Web search is not available (invalid key)."
@@ -137,7 +147,9 @@ def _relevant(results: list[dict], query: str) -> list[dict]:
 @tool
 def search_trusted_web(query: str, recent: bool = False) -> str:
     """Search news and official websites on our trusted list. Use short English queries (3-8 words).
-    Set recent=True for claims about recent events (results, today, this week) to get only recent news."""
+    Set recent=True ONLY for things that happened in the last few weeks (today, this week, a new event).
+    For general facts (population, geography, health, science, history) use recent=False."""
+    # NEW: wording above now matches rule 1 in prompts.RESEARCH_AGENT (the AI reads both)
     raw = _tavily_search(query, recent) if config.TAVILY_API_KEY else _ddgs_search(query)
     if isinstance(raw, str):                     # an error message for the agent
         return raw

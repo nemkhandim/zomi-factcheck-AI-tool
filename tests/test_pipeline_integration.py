@@ -7,7 +7,7 @@ what was queued. Free and fast - run after every change:
     python -m pytest
 """
 from conftest import make_fc, online_candidate, steps
-
+from factcheck import config
 
 # ================================================================ 
 # the three source levels
@@ -20,7 +20,7 @@ def test_known_claim_is_answered_from_our_fact_checks(pipeline):
     assert s["outcome"] == "verified_local"
     assert s["matched"]["id"] == "TL-0001"
     assert "online_check" not in steps(s) and "research" not in steps(s)
-    assert "FALSE" in s["reply"]
+    assert s["reply"].startswith(f"**{config.VERDICT_LINE['English']['FALSE']}**")   # verdict line from code, on top
     assert not s.get("queue_id")                              # nothing for reviewers
 
 
@@ -51,7 +51,7 @@ def test_strong_evidence_gives_ai_verdict_and_is_saved(pipeline):
 
     assert s["outcome"] == "ai_verified"
     assert pipeline.research_called
-    assert "TRUE" in s["reply"]
+    assert s["reply"].startswith(f"**{config.VERDICT_LINE['English']['TRUE']}**")    # verdict line from code, on top
     assert (s.get("saved_kb_id") or "").startswith("AI-")
     assert not s.get("queue_id")
 
