@@ -12,4 +12,4 @@ data/*.db-wal
 data/uploads/
 data/translation_cache.json
 data/*.backup*.jsonl
-data/*.numbers
+data/*.numbersdata/*.backup.csv
