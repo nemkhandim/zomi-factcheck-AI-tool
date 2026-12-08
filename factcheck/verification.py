@@ -35,7 +35,9 @@ HEDGES = re.compile(r"\b(?:do(?:es)?\s+not|did\s+not|don't|doesn't|no\s+source|n
 class ItemJudgement(BaseModel):
     id: str = Field(description="Evidence id, e.g. E3")
     stance: Literal["SUPPORT", "CONTRADICT", "RELATED"] = Field(
-        description="SUPPORT/CONTRADICT only if the item is clearly about this claim; otherwise RELATED")
+        description="SUPPORT = the item shows the claim is TRUE, CONTRADICT = shows it is FALSE. Judge the MEANING, "
+                    "not the words (e.g. claim 'X lost the court case', item 'the court ruled against X' = SUPPORT). "
+                    "Use SUPPORT/CONTRADICT only if the item is clearly about this claim; otherwise RELATED")
     # NEW: general facts (population, geography...) are not "events" - the same fact counts as the same event
     same_event: bool = Field(description="True if it is about the same event, place and time period as the claim. "
                                          "For general facts (population, geography, science), True if it is about the same fact")
@@ -43,6 +45,11 @@ class ItemJudgement(BaseModel):
 
 
 class Judgement(BaseModel):
+    # NEW (ICJ bug): asked FIRST, as a separate question. The code checks that it agrees with the item labels,
+    # so a flipped label (all sources marked CONTRADICT although they confirm the claim) can't become a verdict.
+    claim_reading: Literal["TRUE", "FALSE", "UNCLEAR"] = Field(
+        description="In plain words: if a reader believes the evidence, is the claim's MEANING true or false? "
+                    "UNCLEAR if the evidence does not settle it")
     items: list[ItemJudgement]
     time_sensitive: bool = Field(description="True if the claim is about a recent or specific time "
                                              "(today, this week, tomorrow, a recent event)")
@@ -73,6 +80,7 @@ class Verification:
     judgements: dict = field(default_factory=dict)       # id -> ItemJudgement
     summary: str = ""                      # evidence summary for users (no verdict), only if strong
     verdict: str = ""                      # "TRUE" or "FALSE" when sources clearly agree
+    claim_reading: str = ""                # NEW: the AI's plain reading of the evidence (TRUE/FALSE/UNCLEAR)
     error: str = ""
 
 
@@ -127,6 +135,11 @@ def verify(claim_en: str, evidence: list[dict], translation_confidence: float = 
     contradicts = sum(1 for e in relevant if by_id[e["id"]].stance == "CONTRADICT")
     one_side = (supports > 0) != (contradicts > 0)      # all relevant sources point the same way
     checks.append(("Sources point to one answer", one_side, f"{supports} support, {contradicts} contradict"))
+    if one_side:   # NEW (ICJ bug): the labels and the AI's plain reading must say the same thing
+        expected = "TRUE" if supports else "FALSE"
+        agrees = j.claim_reading == expected
+        checks.append(("Labels agree with the plain reading of the evidence", agrees,
+                       f"labels say {expected}, plain reading says {j.claim_reading}"))
 
     if j.time_sensitive:
         ages = [a for a in (_age_days(e.get("date", "")) for e in relevant) if a is not None]
@@ -135,7 +148,7 @@ def verify(claim_en: str, evidence: list[dict], translation_confidence: float = 
                        f"newest evidence {min(ages)} days old" if ages else "no dates - judged by AI as same event"))
 
     decision = "strong" if all(passed for _, passed, _ in checks) else "weak"
-    v = Verification(decision, checks, relevant, by_id)
+    v = Verification(decision, checks, relevant, by_id, claim_reading=j.claim_reading)
     if decision == "strong":
         summary = summarize(claim_en, relevant)
         # NEW (Bug 2): only a TRUE answer can be "hedged". For a FALSE answer, "the sources do not
@@ -199,6 +212,9 @@ if __name__ == "__main__":
         jd = v.judgements.get(e["id"])
         tag = "EXAMPLE (skipped)" if e.get("example") else (f"{jd.stance:10s} same_event={jd.same_event}" if jd else "-")
         print(f"  [{e['id']}] {tag:32s} {e.get('publisher', '')}: {e.get('title', '')[:60]}")
+        if jd:                                                   # NEW: why the AI chose this label
+            print(f"         reason: {jd.reason}")
+    print(f"\nPlain reading of the evidence: {v.claim_reading or '-'}")
     print("\nQuality gate rules:")
     for rule, passed, detail in v.checks:
         print(f"  {'✓' if passed else '✗'} {rule}: {detail}")

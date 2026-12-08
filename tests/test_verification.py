@@ -12,11 +12,14 @@ def _evidence(*publishers):
             for i, p in enumerate(publishers, 1)]
 
 
-def _judge_all(stance):
-    """Fake AI judgement: every evidence item is about this claim, with the same stance."""
+def _judge_all(stance, reading=None):
+    """Fake AI judgement: every evidence item is about this claim, with the same stance.
+    reading = the AI's plain reading of the evidence (by default it agrees with the labels)."""
+    reading = reading or {"SUPPORT": "TRUE", "CONTRADICT": "FALSE"}.get(stance, "UNCLEAR")
+
     def judge(claim, evidence):
         items = [V.ItemJudgement(id=e["id"], stance=stance, same_event=True, reason="test") for e in evidence]
-        return V.Judgement(items=items, time_sensitive=False, sources_disagree=False)
+        return V.Judgement(claim_reading=reading, items=items, time_sensitive=False, sources_disagree=False)
     return judge
 
 
@@ -44,3 +47,13 @@ def test_one_organisation_on_two_websites_counts_once(monkeypatch):
     v = V.verify(CLAIM, _evidence("un.org", "population.un.org"), translation_confidence=1.0)
     assert v.decision == "weak"
     assert "1 publisher" in next(d for rule, ok, d in v.checks if rule.startswith("Enough independent"))
+
+
+def test_flipped_labels_never_become_a_verdict(monkeypatch):
+    """ICJ bug (3 Dec 2026): all sources confirmed 'Myanmar lost the ICJ case', but were labelled CONTRADICT.
+    When the labels (FALSE) and the plain reading (TRUE) disagree, the claim must go to reviewers."""
+    monkeypatch.setattr(V, "_judge", _judge_all("CONTRADICT", reading="TRUE"))
+    monkeypatch.setattr(V, "summarize", lambda c, r: "The ICJ ruled that Myanmar committed genocide.")
+    v = V.verify("Myanmar lost the genocide case at the ICJ.", _evidence("bbc.com", "hrw.org"),
+                 translation_confidence=1.0)
+    assert v.decision == "weak" and v.verdict == ""

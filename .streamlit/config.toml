@@ -1,0 +1,7 @@
+[server]
+headless = true
+maxUploadSize = 10              # MB per attached file
+enableXsrfProtection = true
+
+[browser]
+gatherUsageStats = false

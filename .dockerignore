@@ -1,0 +1,14 @@
+cat > .dockerignore <<'EOF'
+.env
+.venv/
+.git/
+__pycache__/
+*.pyc
+data/
+vectordb/
+logs/
+tests/
+.pytest_cache/
+.DS_Store
+*.numbers
+EOF

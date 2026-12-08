@@ -114,7 +114,9 @@ def translate_to_english(text: str) -> InboundTranslation:
         return InboundTranslation(detected_language="English", word_by_word=[], literal=text,
                                   english=text.strip(), uncertain_terms=[], confidence=1.0)
     
-    key = _key("in", config.TRANSLATION_MODEL, " ".join(text.lower().split()))
+    effort = ([f"effort={config.TRANSLATION_REASONING_EFFORT}"]
+            if getattr(config, "LIMIT_TRANSLATION_THINKING", False) else [])   # NEW: own cache per setting
+    key = _key("in", config.TRANSLATION_MODEL, *effort, " ".join(text.lower().split()))
     hit = _get(key)
     if hit:
         log.info("Translation cache hit (incoming)")

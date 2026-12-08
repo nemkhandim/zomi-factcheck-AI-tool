@@ -82,6 +82,9 @@ def main():
             pub = rv.get("publisher") or {}
             publisher = pub.get("name") or pub.get("site") or "Unknown fact-checker"
             rating = rv["textualRating"].strip()
+            if not any(ch.isalpha() for ch in rating):     # NEW (#4): e.g. "1" - a score without its scale means nothing
+                incomplete += 1
+                continue
             date = (rv.get("reviewDate") or "")[:10]
             explanation = f'Rated "{rating}" by {publisher}' + (f" on {date}" if date else "") + "."
 
@@ -99,7 +102,7 @@ def main():
 
     print(f"\n{'Would add' if args.dry_run else 'Added'} {total_added} fact-checks.")
     if not args.dry_run and total_added:
-        print("The vector store rebuilds itself on the next search (restart the app to load the new facts).")
+        print("The running app picks up the new facts by itself on the next question (no restart needed).")  # NEW
 
 
 if __name__ == "__main__":

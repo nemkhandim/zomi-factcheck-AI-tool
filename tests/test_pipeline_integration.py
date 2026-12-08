@@ -182,7 +182,7 @@ def test_new_ids_are_unique_and_lines_never_glue(isolated_data):
 def _support(ids):
     """A fake AI judgement: every listed evidence item SUPPORTS the claim and is about the same event."""
     from factcheck.verification import ItemJudgement, Judgement
-    return Judgement(items=[ItemJudgement(id=i, stance="SUPPORT", same_event=True, reason="test") for i in ids],
+    return Judgement(claim_reading="TRUE", items=[ItemJudgement(id=i, stance="SUPPORT", same_event=True, reason="test") for i in ids],    
                      time_sensitive=False, sources_disagree=False)
 
 

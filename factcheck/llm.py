@@ -49,6 +49,7 @@ def _make(model: str, effort: str, limit_thinking: bool = False) -> ChatOpenAI:
         base_url=config.OPENROUTER_BASE_URL,
         timeout=config.LLM_TIMEOUT,
         max_retries=config.LLM_MAX_RETRIES,   # error handling: retry network errors, rate limits, 5xx
+        max_tokens=getattr(config, "LLM_MAX_TOKENS", 8000),   # NEW: limits the credit reservation
         default_headers={"X-Title": "TruthLens Zomi"},   # app name on your OpenRouter dashboard
         **options,
     )
@@ -56,8 +57,9 @@ def _make(model: str, effort: str, limit_thinking: bool = False) -> ChatOpenAI:
 
 def get_llm(task="chat"):
     """Pick the right model for each job (all set in config.py)."""
-    if task == "translate":
-        return _make(config.TRANSLATION_MODEL, config.TRANSLATION_REASONING_EFFORT)
+    if task == "translate":   # NEW: thinking limited only if LIMIT_TRANSLATION_THINKING = True
+        return _make(config.TRANSLATION_MODEL, config.TRANSLATION_REASONING_EFFORT,
+                     getattr(config, "LIMIT_TRANSLATION_THINKING", False))
     if task == "reply":   # NEW (speed): thinking limited by REPLY_REASONING_EFFORT in config.py
         return _make(config.REPLY_MODEL, config.REPLY_REASONING_EFFORT, config.LIMIT_REPLY_THINKING)
     if task == "vision":

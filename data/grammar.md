@@ -65,6 +65,8 @@ English words are often used as they are: "virus", "vaccine", "Internet", "share
 Common Burmese words are sometimes adopted: "ကာကွယ်ဆေး" = vaccine; "စျေး" = "market"; "ငှက်ဖျား" = "malaria".
 
 ## Spelling variants
-Words are sometimes written together or apart: "thupen" = "thu pen"; "kingahlo" = "ki ngahlo"; "kisia" = "ki sia". Treat them as the same.
+Words are sometimes written together or apart: "thupen" = "thu pen"; "kingahlo" = "ki ngahlo"; "kisia" = "ki sia". 
+"kiman" = "ki man"
+Treat them as the same.
 Place names have several spellings: Tedim / Tiddim; Hakha / Haka; Kalay / Kale / Kalemyo / Kawlpi.
 "man" = "photo"; "man" = "true"; "man" = "finish"; "man"="arrest" treat them depedning on the context

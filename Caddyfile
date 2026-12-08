@@ -1,0 +1,12 @@
+# HTTPS for both addresses. Caddy gets free certificates (Let's Encrypt) by itself.
+# APP_DOMAIN comes from .env, e.g. zomifactcheck.duckdns.org
+
+{$APP_DOMAIN} {
+	encode gzip
+	reverse_proxy web:8501
+}
+
+review.{$APP_DOMAIN} {
+	encode gzip
+	reverse_proxy reviewer:8502
+}

@@ -1,0 +1,44 @@
+# Zomi Fact-Check on one server:  web (chat app)  +  reviewer (dashboard)  +  caddy (HTTPS)
+# Start / update:   docker compose up -d --build
+# Logs:             docker compose logs -f web
+# Stop:             docker compose down
+services:
+  web:
+    build: .
+    image: zomi-factcheck
+    command: ["uv", "run", "--no-sync", "streamlit", "run", "app.py",
+              "--server.port=8501", "--server.address=0.0.0.0"]
+    env_file: .env
+    volumes:
+      - ./data:/app/data            # fact-checks, language files, chats, review queue (kept on the server)
+      - ./vectordb:/app/vectordb    # search index
+    restart: unless-stopped
+
+  reviewer:
+    build: .
+    image: zomi-factcheck
+    command: ["uv", "run", "--no-sync", "streamlit", "run", "reviewer.py",
+              "--server.port=8502", "--server.address=0.0.0.0"]
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+      - ./vectordb:/app/vectordb
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}     # from .env, e.g. zomifactcheck.duckdns.org
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data            # HTTPS certificates (kept between restarts)
+      - caddy_config:/config
+    depends_on: [web, reviewer]
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

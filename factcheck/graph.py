@@ -29,7 +29,9 @@ Memory
 Latency: every step is timed (state["timings"]; logged as TIMING lines in DEBUG_MODE).
 Streaming: stream_turn() yields progress steps and the reply token by token, for the UI.
 """
+import contextvars  # NEW (progress fix): the background run keeps the progress callback
 import functools
+import queue        # NEW (progress fix): hands progress messages from the background run to the screen
 import threading   # NEW (speed): start Google Fact Check early, in the background
 from concurrent.futures import ThreadPoolExecutor
 import re          # NEW (Fix 4): used in write_reply() to remove "# Summary" headings
@@ -86,6 +88,7 @@ class State(TypedDict, total=False):
     checks: list[dict]
     gate: str                    # strong | weak
     summary: str
+    used_urls: list[str]         # NEW (#3): only the sources judged to be about THIS claim
     ai_verdict: str              # TRUE / FALSE when trusted sources clearly agree
     outcome: str
     reason: str
@@ -121,13 +124,22 @@ STEP_NAMES = {
 _TRANSIENT = ("Connection", "Timeout", "RateLimit", "InternalServer", "ServiceUnavailable", "APIStatus")
 
 
+def _out_of_credit(e: Exception) -> bool:
+    """NEW: OpenRouter answers 402 when the account balance can't cover the request."""
+    return getattr(e, "status_code", None) == 402 or "402" in str(e)[:40]
+
+
 def _is_transient(e: Exception) -> bool:
+    if _out_of_credit(e):          # NEW: waiting 2 s won't add credit - don't retry
+        return False
     return any(word in type(e).__name__ for word in _TRANSIENT)
 
 
 def _friendly(e: Exception) -> str:
     """A plain-language reason for users and reviewers. Technical details go to the log only."""
     name = type(e).__name__
+    if _out_of_credit(e):          # NEW
+        return "the AI service account has run out of credit (top up OpenRouter)"
     if "Timeout" in name:
         return "the AI service took too long to answer"
     if "RateLimit" in name:
@@ -160,6 +172,8 @@ def safe(fallback, critical=True):
                     except Exception as second:
                         error = second
                 log.error("Step %s failed: %s: %s", fn.__name__, type(error).__name__, error, exc_info=error)
+                if _out_of_credit(error):                  # NEW: say clearly what to do
+                    log.error("OUT OF CREDIT - top up the OpenRouter account (openrouter.ai/settings/credits)")
                 if "NotFound" in type(error).__name__:     # NEW: say clearly what to do
                     log.error("MODEL NOT FOUND - check the model names in factcheck/config.py "
                               "(run: python -m factcheck.llm --check)")
@@ -400,7 +414,8 @@ def route_online(state) -> str:
 @safe(lambda s: {"evidence": [], "agent_steps": [], "research_error": "research step failed"}, critical=False)
 def research_node(state: State) -> State:
     progress("Researching trusted websites")
-    r = research(state["claim"], original_text=state.get("full_text", ""))
+    r = research(state["claim"], original_text=state.get("full_text", ""),
+                 search_query=state.get("search_query") or "")      # NEW (#6): used by the "direct" planner
     return {"evidence": r["evidence"], "agent_steps": r["steps"], "research_error": r["error"]}
 
 
@@ -409,6 +424,7 @@ def verify_node(state: State) -> State:
     progress("Checking the evidence")
     v = verify(state["claim"], state.get("evidence") or [], state.get("translation_confidence") or 0)
     return {"gate": v.decision, "summary": v.summary, "ai_verdict": v.verdict,
+            "used_urls": [e["url"] for e in v.relevant if e.get("url")],      # NEW (#3)
             "checks": [{"rule": r, "passed": p, "detail": d} for r, p, d in v.checks]}
 
 
@@ -554,7 +570,9 @@ def save_verified(state: State) -> State:
     so the next person asking (in any language) gets an instant answer at level 1."""
     o, m = state.get("outcome"), state.get("matched") or {}
     if o == "ai_verified" and not m:                       # fresh AI verdict from trusted sources
-        urls = [e["url"] for e in (state.get("evidence") or []) if e.get("url") and not e.get("example")]
+        # NEW (#3): save only the sources judged to be about THIS claim (before: every search result)
+        urls = state.get("used_urls") or [e["url"] for e in (state.get("evidence") or [])
+                                          if e.get("url") and not e.get("example")]
         kb = add_factcheck(claim_en=state["claim"], claim_zomi=_zomi_text(state), verdict=state["ai_verdict"],
                            explanation=state.get("summary", ""), sources=urls[:5], verified_by="ai")
     elif o == "verified_online" and m.get("origin") == "online":   # found on Google Fact Check
@@ -678,21 +696,49 @@ def stream_turn(graph, inputs: dict, thread_id: str):
         {"type": "progress", "text": ...}   a pipeline step started
         {"type": "token", "text": ...}      a piece of the reply while it is being written
         {"type": "done", "state": {...}}    the final result
+
+    NEW (progress fix): the pipeline runs in a background thread and every event goes into a queue
+    the moment it happens. Before, progress messages waited until the AI sent its first text, so
+    "Translating..." appeared late while the translation model was still thinking.
     """
     cfg = {"configurable": {"thread_id": thread_id}}
-    events = []
-    token = set_progress_callback(lambda msg: events.append({"type": "progress", "text": msg}))
+    events: queue.Queue = queue.Queue()
+    finished = object()                          # marks the end of the run
+
+    def run():
+        try:
+            for chunk, meta in graph.stream(inputs, cfg, stream_mode="messages"):
+                text = chunk.content if isinstance(getattr(chunk, "content", None), str) else ""
+                if meta.get("langgraph_node") == "write_reply" and text:
+                    events.put({"type": "token", "text": text})
+        except BaseException as e:               # hand any error to the caller, as before
+            events.put(e)
+        finally:
+            events.put(finished)
+
+    token = set_progress_callback(lambda msg: events.put({"type": "progress", "text": msg}))
     try:
-        for chunk, meta in graph.stream(inputs, cfg, stream_mode="messages"):
-            while events:                        # progress messages collected meanwhile
-                yield events.pop(0)
-            text = chunk.content if isinstance(getattr(chunk, "content", None), str) else ""
-            if meta.get("langgraph_node") == "write_reply" and text:
-                yield {"type": "token", "text": text}
-        while events:
-            yield events.pop(0)
+        context = contextvars.copy_context()     # the background run sees the progress callback
     finally:
         _progress_cb.reset(token)
+    worker = threading.Thread(target=context.run, args=(run,), daemon=True)
+    worker.start()
+    last_step = None
+    while True:
+        try:
+            item = events.get(timeout=1)         # waits for the next event ...
+        except queue.Empty:                      # ... but at least once a second: repeat the current
+            if last_step:                        # step, so the app's "(12 s)" counter keeps moving
+                yield last_step
+            continue
+        if item is finished:
+            break
+        if isinstance(item, BaseException):
+            raise item
+        if item["type"] == "progress":
+            last_step = item
+        yield item
+    worker.join()
     yield {"type": "done", "state": graph.get_state(cfg).values}
 
 
@@ -709,10 +755,13 @@ if __name__ == "__main__":
     for text in turns:
         print(f"\nYOU: {text}")
         started = time.perf_counter()
+        shown = None                                     # NEW: print each step once (it repeats every second)
         for ev in stream_turn(graph, {"input_text": text, "attachments": [], "user_id": "test-user",
                                       "reply_language": "English"}, thread):
             if ev["type"] == "progress":
-                print(f"   … {ev['text']}")
+                if ev["text"] != shown:
+                    print(f"   … {ev['text']}")
+                    shown = ev["text"]
             elif ev["type"] == "token":
                 print(ev["text"], end="", flush=True)
             else:

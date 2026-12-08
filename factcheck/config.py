@@ -38,10 +38,12 @@ VISION_MODEL      = "openai/gpt-5-mini"          # reading photos / screenshots
 # Gemini (translation, replies) and Claude (chat) ignore them.
 REASONING_EFFORT = "low"
 TRANSLATION_REASONING_EFFORT = "medium"
+LIMIT_TRANSLATION_THINKING = True   # NEW: translation model thinks at TRANSLATION_REASONING_EFFORT (tested 3 Dec)
 REPLY_REASONING_EFFORT = "low"
 LIMIT_REPLY_THINKING = True    # NEW (speed): reply model thinks less (set False to undo)
 LLM_TIMEOUT = 60       # seconds before a request is cancelled
 LLM_MAX_RETRIES = 3    # automatic retries on network errors / rate limits
+LLM_MAX_TOKENS = 8000   # NEW: longest answer allowed; keeps OpenRouter's credit reservation small
 
 # Language data. This is the "knowledge base" for Zomi language, used for translation and grammar checking.
 GLOSSARY_PATH = DATA_DIR / "glossary.csv"
@@ -109,6 +111,7 @@ def _clean_domain(site):
 TRUSTED_SITES = [_clean_domain(s) for s in TRUSTED_SITES if s.strip()] # remove empty lines, clean up
 
 RESEARCH_MAX_ROUNDS = 1    # search rounds (1 = plan 3 searches, run them together, stop)
+RESEARCH_PLANNER = "agent"    # "agent" = AI plans the searches (now) | "direct" = skip planning (experiment)
 WEB_MAX_RESULTS = 3        # results per web search
 TAVILY_URL = "https://api.tavily.com/search"
 

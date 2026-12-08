@@ -121,13 +121,12 @@ class Pipeline:
             return usable[0], "Same claim (test)."
         return None, "No similar fact-checks (test)."
 
-    def _research(self, claim, original_text=""):
+    def _research(self, claim, original_text="", search_query=""):
         self.research_called = True
         return {"evidence": self.evidence, "steps": [], "notes": "", "error": ""}
 
     def _verify(self, claim, evidence, confidence):
-        return SimpleNamespace(decision=self.gate, summary=self.summary, verdict=self.verdict,
-                               checks=[("Enough independent sources", self.gate == "strong", "test")])
+            return SimpleNamespace(decision=self.gate, verdict=self.verdict, summary=self.summary, checks=[], relevant=[])
 
     def _structured(self, schema, task="chat"):
         def answer(messages):

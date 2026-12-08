@@ -88,7 +88,9 @@ Decide if the NEW claim makes the SAME core assertion as one of the already fact
 - Different wording, small details or extra words are fine
   (e.g. "hot water cures covid" = "drinking warm water kills the coronavirus").
 - It is NOT the same if the event, place, time period or key numbers differ, or if only the topic is the same.
-- When in doubt, answer null."""
+- When in doubt, answer null.
+- - It is NOT the same if the claim is stronger or weaker: "cures" is not "helps", "relieves symptoms",
+  "prevents" or "makes you feel better"; "kills" is not "harms"; "all" is not "some"."""
 
 # [CONSERVATIVE] [GROUNDING]
 

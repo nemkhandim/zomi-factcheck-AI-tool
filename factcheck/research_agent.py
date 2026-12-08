@@ -13,7 +13,13 @@ When it asks for several searches at once, they run IN PARALLEL (same time).
 The TOOLS record every source they return into an evidence list, so evidence always
 comes from real search results - the AI cannot invent a source.
 
-    research(claim_en, original_text="")  -> {"evidence": [...], "steps": [...], "notes": str, "error": str}
+    research(claim_en, original_text="", search_query="")
+        -> {"evidence": [...], "steps": [...], "notes": str, "error": str}
+
+NEW (#6 experiment) - RESEARCH_PLANNER in config.py:
+    "agent"   the AI plans the searches first (as before)
+    "direct"  no planning step: search straight away with the translator's search text and the claim,
+              and CODE decides "recent" from time words in the claim. Faster; test before keeping it.
 """
 import contextvars
 import threading
@@ -55,6 +61,13 @@ def _add_evidence(item: dict) -> str:
         return item["id"]
 
 
+def _is_front_page(url: str) -> bool:
+    """NEW (#3): 'https://www.irrawaddy.com' or '.../news/' - a site's front or section page lists many
+    stories, so its preview can mention the claim without being an article about it."""
+    path = urlparse(url).path.strip("/")
+    return path == "" or path.lower() in {"news", "en", "en/news", "world", "opinion", "latest"}
+
+
 def _is_trusted(url: str) -> bool:
     host = urlparse(url).netloc.lower().removeprefix("www.")
     return any(host == s or host.endswith("." + s) for s in config.TRUSTED_SITES)
@@ -81,9 +94,16 @@ def _tavily_search(query: str, recent: bool = False):
                "max_results": config.WEB_MAX_RESULTS, "search_depth": "basic"}
     if recent:
         payload.update({"topic": "news", "time_range": "month"})
+    import httpx
     try:
-        r = _http().post(config.TAVILY_URL, json=payload,      # NEW (speed): reused connection
-                         headers={"Authorization": f"Bearer {config.TAVILY_API_KEY}"})
+        try:
+            r = _http().post(config.TAVILY_URL, json=payload,      # NEW (speed): reused connection
+                             headers={"Authorization": f"Bearer {config.TAVILY_API_KEY}"})
+        except httpx.TransportError as e:
+            # NEW: Tavily sometimes closes an idle reused connection ("SSL ... EOF") - try once more
+            log.info("Tavily connection dropped (%s) - retrying once", type(e).__name__)
+            r = _http().post(config.TAVILY_URL, json=payload,
+                             headers={"Authorization": f"Bearer {config.TAVILY_API_KEY}"})
         if r.status_code in (401, 403):
             log.error("Tavily: key rejected (%s). Check TAVILY_API_KEY.", r.status_code)
             return "Web search is not available (invalid key)."
@@ -154,7 +174,8 @@ def search_trusted_web(query: str, recent: bool = False) -> str:
     if isinstance(raw, str):                     # an error message for the agent
         return raw
     # Enforce the trusted list ourselves, whatever the search engine returned.
-    results = [r for r in raw if _is_trusted(r["url"])][:config.WEB_MAX_RESULTS]
+    results = [r for r in raw if _is_trusted(r["url"]) and not _is_front_page(r["url"])  # NEW (#3): no front pages
+               ][:config.WEB_MAX_RESULTS]
     results = _relevant(results, query)
     if not results:
         return "No results from trusted sites. Try different words."
@@ -287,15 +308,59 @@ def build_research_graph():
 
 _GRAPH = None
 
+
+# ---- NEW (#6 experiment): research without the AI planning step ----
+_RECENT_WORDS = re.compile(
+    r"\b(today|tonight|yesterday|this (morning|week|month)|last (night|week)|right now|just now|"
+    r"recently|breaking|latest|currently)\b", re.I)
+_MONTHS = ("january february march april may june july august september october november december").split()
+
+
+def _looks_recent(claim: str) -> bool:
+    """Code decides 'recent' (the AI did this before): time words, or this month / this year named."""
+    from datetime import date
+    text = claim.lower()
+    today = date.today()
+    return bool(_RECENT_WORDS.search(text)) or str(today.year) in text or _MONTHS[today.month - 1] in text
+
+
+def _research_direct(claim_en: str, search_query: str) -> dict:
+    """Search straight away: the translator's search text + the claim itself, in parallel."""
+    recent = _looks_recent(claim_en)
+    queries = list(dict.fromkeys(q.strip() for q in (search_query, claim_en) if q and q.strip()))
+    calls = [{"name": "search_trusted_web", "args": {"query": q, "recent": recent}, "id": f"direct-{i}"}
+             for i, q in enumerate(queries)]
+    for call in calls:
+        progress(f"Searching trusted websites: {call['args']['query']}")
+    t0 = time.perf_counter()
+    with ThreadPoolExecutor(max_workers=max(1, len(calls))) as pool:
+        futures = [pool.submit(contextvars.copy_context().run, _run_tool, call) for call in calls]
+        results = [f.result() for f in futures]
+    wall = round(time.perf_counter() - t0, 2)
+    steps = [{"tool": c["name"], "args": c["args"], "result": out[:300], "seconds": sec,
+              "wall": wall if i == 0 else 0} for i, (c, (out, sec)) in enumerate(zip(calls, results))]
+    return {"evidence": _evidence.get(), "steps": steps,
+            "notes": f"direct search ({len(calls)} queries, recent={recent})", "error": ""}
+# ---- end of NEW ----
+
 # ===============================================================
 # run the agent for one claim
 # ===============================================================
-def research(claim_en: str, original_text: str = "") -> dict:
+def research(claim_en: str, original_text: str = "", search_query: str = "") -> dict:
     """Run the agent for one claim. Never raises - errors are returned in 'error'."""
     global _GRAPH
-    _GRAPH = _GRAPH or build_research_graph()
     token = _evidence.set([])                    # fresh evidence list for this run
     claim_token = _claim.set(claim_en)           # lets the relevance filter use the claim's names
+    if getattr(config, "RESEARCH_PLANNER", "agent") == "direct":     # NEW (#6 experiment)
+        try:
+            return _research_direct(claim_en, search_query)
+        except Exception as e:
+            log.exception("Direct research failed")
+            return {"evidence": _evidence.get(), "steps": [], "notes": "", "error": f"{type(e).__name__}: {e}"}
+        finally:
+            _evidence.reset(token)
+            _claim.reset(claim_token)
+    _GRAPH = _GRAPH or build_research_graph()
     task = f"CLAIM (English): {claim_en}"
     if original_text and original_text.strip() != claim_en.strip():
         task += f"\n\nORIGINAL MESSAGE:\n{original_text}"
@@ -320,8 +385,12 @@ def research(claim_en: str, original_text: str = "") -> dict:
 if __name__ == "__main__":
     import sys
 
-    claim = " ".join(sys.argv[1:]) or "Garlic protects you from covid"
-    print(f"Claim: {claim}\nTrusted sites: {', '.join(config.TRUSTED_SITES)}\n")
+    args = [a for a in sys.argv[1:] if a != "--direct"]
+    if "--direct" in sys.argv:                   # NEW (#6): python -m factcheck.research_agent --direct "claim"
+        config.RESEARCH_PLANNER = "direct"
+    claim = " ".join(args) or "Garlic protects you from covid"
+    print(f"Claim: {claim}\nPlanner: {getattr(config, 'RESEARCH_PLANNER', 'agent')}\n"
+          f"Trusted sites: {', '.join(config.TRUSTED_SITES)}\n")
     t0 = time.perf_counter()
     result = research(claim)
     total = time.perf_counter() - t0
